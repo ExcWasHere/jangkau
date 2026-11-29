@@ -30,5 +30,15 @@ svg = svg
   .replace(/\s*opacity:0?\.\d+;?/g, "")
   .replace(/width="600px"\s+height="600px"/, 'width="600" height="600"');
 
+/**
+ * Eksportir grafis modern menyisipkan manifest C2PA (provenance) sebagai
+ * `<metadata>` berisi base64. Isinya bisa puluhan kilobyte, tidak dipakai
+ * peramban, dan `design.md` §2.2 melarangnya. Dibuang di sini supaya aset yang
+ * dihasilkan selalu bersih, apa pun alat yang dipakai mengekspor sumbernya.
+ */
+svg = svg
+  .replace(/\s*<metadata[\s\S]*?<\/metadata>/g, "")
+  .replace(/\s+xmlns:c2pa="[^"]*"/g, "");
+
 await writeFile(target, `${svg.trim()}\n`, "utf-8");
 console.log(`pattern.svg ditulis (${svg.length} karakter)`);

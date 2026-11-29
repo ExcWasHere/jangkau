@@ -15,7 +15,12 @@ import { adminClient } from "../../shared/supabase.js";
 
 export const distributorRoutes = new Hono<AppEnv>();
 
-distributorRoutes.use("*", requireAuth);
+/**
+ * Hanya endpoint baca publik yang dibiarkan terbuka: halaman profil penanggung
+ * jawab (design.md §4.9) harus bisa dibaca tamu, sama seperti detail berita.
+ * Semua mutasi dan `/me` tetap butuh sesi, dan itu dipasang per rute di bawah.
+ */
+const authed = requireAuth;
 
 type DocRow = {
   id: string;
@@ -61,7 +66,7 @@ function verificationSummary(label: string, status: string, documents: DocRow[])
  * `distributor` supaya tidak ada jalan buntu. Kemampuan melapor dan berdonasi
  * tidak berubah.
  */
-distributorRoutes.post("/me", async (c) => {
+distributorRoutes.post("/me", authed, async (c) => {
   const user = c.get("user");
   const parsed = distributorProfileSchema.safeParse(await c.req.json());
   if (!parsed.success) {
@@ -110,7 +115,7 @@ distributorRoutes.post("/me", async (c) => {
 });
 
 /** Profil + dokumen + status verifikasi milik pemanggil. */
-distributorRoutes.get("/me", async (c) => {
+distributorRoutes.get("/me", authed, async (c) => {
   const user = c.get("user");
   const admin = adminClient(c.env);
 
@@ -145,7 +150,7 @@ distributorRoutes.get("/me", async (c) => {
  * daftar dokumen wajib berbeda per label — mengubahnya setelah disetujui akan
  * membuat centang tidak lagi berarti.
  */
-distributorRoutes.patch("/me", async (c) => {
+distributorRoutes.patch("/me", authed, async (c) => {
   const user = c.get("user");
   const parsed = distributorProfileSchema.partial().safeParse(await c.req.json());
   if (!parsed.success) {
@@ -193,7 +198,7 @@ distributorRoutes.patch("/me", async (c) => {
 });
 
 /** Menambahkan satu dokumen verifikasi. Berkas sudah diunggah lewat presign. */
-distributorRoutes.post("/me/documents", async (c) => {
+distributorRoutes.post("/me/documents", authed, async (c) => {
   const user = c.get("user");
   const parsed = verificationDocumentSchema.safeParse(await c.req.json());
   if (!parsed.success) {
@@ -277,7 +282,7 @@ distributorRoutes.delete("/me/documents/:id", async (c) => {
  * Mengajukan verifikasi. Semua dokumen wajib sudah diunggah; statusnya boleh
  * `pending` karena admin yang akan menilai.
  */
-distributorRoutes.post("/me/submit", async (c) => {
+distributorRoutes.post("/me/submit", authed, async (c) => {
   const user = c.get("user");
   const admin = adminClient(c.env);
 
@@ -353,6 +358,36 @@ distributorRoutes.get("/:id", async (c) => {
   const totalOut = assignments.reduce((sum, row) => sum + Number(row.total_out), 0);
   const donationCount = assignments.reduce((sum, row) => sum + Number(row.donation_count), 0);
 
+  const assignmentIds = assignments.map((row) => row.pic_assignment_id);
+  const eventIds = [...new Set(assignments.map((row) => row.event_id))];
+
+  // Posko dan bukti belanja dimuat di sini, bukan di endpoint terpisah: halaman
+  // profil penanggung jawab butuh keduanya sekaligus, dan satu perjalanan lebih
+  // baik daripada tiga permintaan berurutan (design.md §4.9).
+  const [poskoResult, expensesResult] = await Promise.all([
+    eventIds.length > 0
+      ? admin
+          .from("v_posko_public")
+          .select(
+            "id, event_id, name, address, headcount, capacity, surveyed_at, total_needed, total_fulfilled, open_need_count",
+          )
+          .in("event_id", eventIds)
+          .order("name")
+      : Promise.resolve({ data: [], error: null }),
+    assignmentIds.length > 0
+      ? admin
+          .from("expenses")
+          .select(
+            "id, item_name, category, quantity, unit, amount, merchant, purchased_at, receipt_r2_key, note, status, disbursements!inner(pic_assignment_id, seq)",
+          )
+          .in("disbursements.pic_assignment_id", assignmentIds)
+          .order("purchased_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (poskoResult.error) raiseDbError(poskoResult.error);
+  if (expensesResult.error) raiseDbError(expensesResult.error);
+
   return c.json({
     distributor: {
       id: profile.profile_id,
@@ -365,7 +400,13 @@ distributorRoutes.get("/:id", async (c) => {
       verified: profile.verification_status === "verified",
       avatarUrl: publicUrl(c.env, avatarResult.data?.avatar_key),
     },
-    totals: { totalIn, totalOut, donationCount, handledEventCount: assignments.length },
+    totals: {
+      totalIn,
+      totalOut,
+      donationCount,
+      handledEventCount: assignments.length,
+      receiptCount: (expensesResult.data ?? []).length,
+    },
     assignments: assignments.map((row) => ({
       assignmentId: row.pic_assignment_id,
       eventId: row.event_id,
@@ -375,5 +416,35 @@ distributorRoutes.get("/:id", async (c) => {
       donationCount: row.donation_count,
       poskoCount: row.posko_count,
     })),
+    posko: (poskoResult.data ?? []).map((row) => ({
+      id: row.id,
+      eventId: row.event_id,
+      name: row.name,
+      address: row.address,
+      headcount: row.headcount,
+      capacity: row.capacity,
+      surveyedAt: row.surveyed_at,
+      totalNeeded: Number(row.total_needed ?? 0),
+      totalFulfilled: Number(row.total_fulfilled ?? 0),
+      openNeedCount: Number(row.open_need_count ?? 0),
+    })),
+    receipts: (expensesResult.data ?? []).map((row) => {
+      // PostgREST mengembalikan relasi tertanam sebagai objek tunggal.
+      const link = Array.isArray(row.disbursements) ? row.disbursements[0] : row.disbursements;
+      return {
+        id: row.id,
+        itemName: row.item_name,
+        category: row.category,
+        quantity: row.quantity === null ? null : Number(row.quantity),
+        unit: row.unit,
+        amount: Number(row.amount),
+        merchant: row.merchant,
+        purchasedAt: row.purchased_at,
+        receiptUrl: publicUrl(c.env, row.receipt_r2_key),
+        note: row.note,
+        status: row.status,
+        stage: link?.seq ?? null,
+      };
+    }),
   });
 });

@@ -472,7 +472,7 @@ function QueueList({ items, onChange }: { items: QueuedPost[]; onChange: () => v
           <li key={item.clientUuid} className="rounded-lg border border-line bg-canvas p-3">
             <div className="flex flex-wrap items-baseline gap-2">
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                   item.status === "failed" ? "bg-danger/15 text-danger" : "bg-warn/15 text-warn"
                 }`}
               >

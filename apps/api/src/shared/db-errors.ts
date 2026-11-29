@@ -97,6 +97,29 @@ const TRIGGER_ERRORS: Record<string, { status: 400 | 403 | 409; code: string; me
     code: "event_already_merged",
     message: "Berita ini sudah digabung ke berita lain.",
   },
+  // --- aturan v1.1: Pantau selalu berdukungan >= ambang (migrasi 0005).
+  // `{n}` diisi dari `app_settings.trending_threshold_likes` lewat `context`,
+  // karena pesan yang menyebut angka salah lebih buruk daripada tanpa angka.
+  EVENT_NOT_ON_LEADERBOARD: {
+    status: 400,
+    code: "event_not_on_leaderboard",
+    message: "Berita ini belum pernah mencapai {n} dukungan.",
+  },
+  EVENT_BELOW_LEADERBOARD_THRESHOLD: {
+    status: 400,
+    code: "event_below_threshold",
+    message: "Dukungan berita ini turun di bawah {n}. Tunggu sampai naik lagi.",
+  },
+  LIKES_LOCKED_IN_PANTAU: {
+    status: 409,
+    code: "likes_locked_in_pantau",
+    message: "Dukungan tidak bisa ditarik setelah berita punya penanggung jawab.",
+  },
+};
+
+export type DbErrorContext = {
+  /** Ambang Leaderboard saat ini, untuk mengisi `{n}` di pesan. */
+  thresholdLikes?: number;
 };
 
 /**
@@ -105,7 +128,7 @@ const TRIGGER_ERRORS: Record<string, { status: 400 | 403 | 409; code: string; me
  * harus dikonversi di sini — kalau tidak, Worker melempar exception
  * mentah (Cloudflare error 1101) alih-alih JSON error.
  */
-export function raiseDbError(error: PostgrestLike): never {
+export function raiseDbError(error: PostgrestLike, context: DbErrorContext = {}): never {
   const code = error.code ?? "";
   const message = error.message ?? "";
   const details = error.details ?? "";
@@ -114,7 +137,14 @@ export function raiseDbError(error: PostgrestLike): never {
   // `message` (bukan `code`) pada respons PostgREST.
   for (const [key, mapped] of Object.entries(TRIGGER_ERRORS)) {
     if (message === key || message.startsWith(`${key}\n`) || details.includes(key)) {
-      throw new AppError(mapped.status, mapped.code, mapped.message, { trigger: key });
+      const text = mapped.message.replaceAll(
+        "{n}",
+        context.thresholdLikes ? String(context.thresholdLikes) : "ambang",
+      );
+      throw new AppError(mapped.status, mapped.code, text, {
+        trigger: key,
+        thresholdLikes: context.thresholdLikes ?? null,
+      });
     }
   }
 

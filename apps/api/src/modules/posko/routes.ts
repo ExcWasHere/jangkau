@@ -5,12 +5,18 @@ import { createPoskoSchema, poskoNeedSchema, stockMovementSchema } from "@jangka
 import type { AppEnv } from "../../env.js";
 import { raiseDbError } from "../../shared/db-errors.js";
 import { badRequest, forbidden, notFound } from "../../shared/errors.js";
-import { requireAuth } from "../../shared/middleware/auth.js";
+import { optionalAuth, requireAuth } from "../../shared/middleware/auth.js";
 import { adminClient, toPoint } from "../../shared/supabase.js";
 
 export const poskoRoutes = new Hono<AppEnv>();
 
-poskoRoutes.use("*", requireAuth);
+/**
+ * Detail posko harus bisa dibaca tamu: halaman `/posko/:id` adalah tujuan publik
+ * dari kartu Pantau, dan kebutuhan posko memang data terbuka (PRD §5.5). Rute
+ * baca memakai `optionalAuth` supaya pengelola tetap dikenali, sedangkan semua
+ * mutasi memasang `requireAuth` sendiri.
+ */
+const authed = requireAuth;
 
 /**
  * Siapa yang boleh mengelola posko pada satu event: warga yang pernah
@@ -20,10 +26,12 @@ poskoRoutes.use("*", requireAuth);
 async function canManageEvent(
   env: AppEnv["Bindings"],
   eventId: string,
-  profileId: string,
+  profileId: string | undefined,
   isAdmin: boolean,
 ): Promise<boolean> {
   if (isAdmin) return true;
+  // Tamu tidak pernah boleh mengelola posko, dan tidak perlu query untuk itu.
+  if (!profileId) return false;
   const admin = adminClient(env);
 
   const [postResult, picResult] = await Promise.all([
@@ -57,7 +65,7 @@ async function canManageEvent(
  * hanya terlihat oleh pengelolanya — kebutuhan yang belum disurvei tidak boleh
  * dipakai donatur sebagai dasar berdonasi.
  */
-poskoRoutes.post("/events/:id/posko", async (c) => {
+poskoRoutes.post("/events/:id/posko", authed, async (c) => {
   const eventId = c.req.param("id");
   const user = c.get("user");
 
@@ -114,9 +122,12 @@ poskoRoutes.post("/events/:id/posko", async (c) => {
 });
 
 /** Detail posko untuk pengelola: termasuk kebutuhan dan stok. */
-poskoRoutes.get("/:id", async (c) => {
+poskoRoutes.get("/:id", optionalAuth, async (c) => {
   const id = c.req.param("id");
-  const user = c.get("user");
+  // `optionalAuth` hanya menyetel `user` bila ada token valid, sedangkan
+  // `c.get("user")` melempar untuk variabel yang tidak pernah diset. `c.var`
+  // membaca objek variabel apa adanya sehingga tamu mendapat `undefined`.
+  const user = c.var.user;
   const admin = adminClient(c.env);
 
   const { data: posko, error: poskoError } = await admin
@@ -128,7 +139,7 @@ poskoRoutes.get("/:id", async (c) => {
   if (poskoError) raiseDbError(poskoError);
   if (!posko) throw notFound("Posko tidak ditemukan");
 
-  const allowed = await canManageEvent(c.env, posko.event_id, user.id, user.isAdmin);
+  const allowed = await canManageEvent(c.env, posko.event_id, user?.id, user?.isAdmin ?? false);
   if (!allowed && (posko.status !== "active" || posko.surveyed_at === null)) {
     throw notFound("Posko tidak ditemukan");
   }
@@ -150,7 +161,7 @@ poskoRoutes.get("/:id", async (c) => {
 });
 
 /** Mengubah posko, termasuk menandai survei selesai. */
-poskoRoutes.patch("/:id", async (c) => {
+poskoRoutes.patch("/:id", authed, async (c) => {
   const id = c.req.param("id");
   const user = c.get("user");
   const admin = adminClient(c.env);
@@ -204,7 +215,7 @@ poskoRoutes.patch("/:id", async (c) => {
 });
 
 /** Menambah kebutuhan posko. */
-poskoRoutes.post("/:id/needs", async (c) => {
+poskoRoutes.post("/:id/needs", authed, async (c) => {
   const id = c.req.param("id");
   const user = c.get("user");
 
@@ -254,7 +265,7 @@ poskoRoutes.post("/:id/needs", async (c) => {
  * Memperbarui kebutuhan: jumlah terpenuhi, status, prioritas.
  * Status `fulfilled` dipasang otomatis ketika jumlah terpenuhi mencapai target.
  */
-poskoRoutes.patch("/needs/:needId", async (c) => {
+poskoRoutes.patch("/needs/:needId", authed, async (c) => {
   const needId = c.req.param("needId");
   const user = c.get("user");
   const admin = adminClient(c.env);
@@ -317,7 +328,7 @@ poskoRoutes.patch("/needs/:needId", async (c) => {
  * Mencatat pergerakan stok lewat `fn_stock_move`, sehingga `stock_logs` selalu
  * terisi dan tidak ada perubahan stok tanpa jejak.
  */
-poskoRoutes.post("/:id/stock", async (c) => {
+poskoRoutes.post("/:id/stock", authed, async (c) => {
   const id = c.req.param("id");
   const user = c.get("user");
 

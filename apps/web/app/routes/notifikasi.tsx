@@ -137,7 +137,7 @@ export default function NotificationsPage() {
                   }`}
                 >
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[10px] font-bold tracking-wide text-muted uppercase">
+                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-muted">
                       {t(GROUP_KEY[group])}
                     </span>
                     <span className="text-[14px] font-semibold">{notification.title}</span>

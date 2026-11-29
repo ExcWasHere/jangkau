@@ -3,69 +3,169 @@
 /*
  * Token desain Jangkau — lihat design.md §3.
  *
- * Mode gelap adalah tampilan utama; mode terang alternatif lengkap, bukan
- * hasil inversi otomatis. Merah hanya untuk tindakan: tombol utama, indikator
- * butuh bantuan, dan penanda leaderboard.
+ * Nama variabel di sini adalah nama Tailwind (`--color-*`), dipetakan satu-satu
+ * dari token dokumen supaya kelas yang dipakai komponen tetap pendek:
+ *
+ *   design.md   →  Tailwind        →  contoh kelas
+ *   --bg        →  --color-canvas  →  bg-canvas
+ *   --surface   →  --color-surface →  bg-surface
+ *   --fg        →  --color-ink     →  text-ink
+ *   --fg-muted  →  --color-muted   →  text-muted
+ *   --fg-subtle →  --color-subtle  →  text-subtle
+ *   --border    →  --color-line    →  border-line
+ *   --success   →  --color-ok      →  text-ok
+ *   --warning   →  --color-warn    →  text-warn
+ *
+ * Satu nama per peran, dipakai seluruh aplikasi. Halaman lama tidak perlu
+ * diubah saat palet berganti — cukup blok ini.
+ *
+ * Mode gelap adalah tampilan utama; mode terang alternatif lengkap, bukan hasil
+ * inversi otomatis. Merah hanya untuk tindakan: tombol utama, indikator butuh
+ * bantuan, dan penanda leaderboard.
  */
 @theme {
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-canvas: #0a0a0b;
-  --color-surface: #141416;
-  --color-surface-2: #1c1c1f;
-  --color-surface-3: #26262a;
-  --color-line: #2a2a2e;
-  --color-line-strong: #3a3a40;
+  /* §3.1 arang hangat — default gelap */
+  --color-canvas: #120f0e;
+  --color-surface: #1b1716;
+  --color-surface-2: #241f1e;
+  --color-surface-3: #2f2928;
+  --color-line: #332c2a;
+  --color-line-strong: #4a413e;
 
-  --color-ink: #f5f5f6;
-  --color-muted: #a1a1a8;
-  --color-subtle: #6e6e76;
+  --color-ink: #f6f1ee;
+  --color-muted: #b3a9a5;
+  --color-subtle: #8d827e;
 
-  --color-brand: #e50914;
-  --color-brand-strong: #f6121d;
-  --color-brand-press: #b80710;
-  --color-brand-text: #ff4a4f;
-  --color-brand-soft: rgb(229 9 20 / 0.14);
-  --color-brand-line: rgb(229 9 20 / 0.4);
+  --color-brand: #d92d27;
+  --color-brand-strong: #c8261f;
+  --color-brand-press: #a81d18;
+  --color-brand-fg: #ffffff;
+  --color-brand-text: #ff7a70;
+  --color-brand-soft: rgb(217 45 39 / 0.16);
+  --color-brand-line: rgb(217 45 39 / 0.4);
 
-  --color-ok: #2ed573;
+  --color-ok: #3ddc84;
+  --color-ok-soft: rgb(61 220 132 / 0.14);
   --color-warn: #ffb020;
-  --color-danger: #ff4d4f;
-  --color-info: #4d9fff;
+  --color-warn-soft: rgb(255 176 32 / 0.14);
+  --color-danger: #ff6b6b;
+  --color-danger-soft: rgb(255 107 107 / 0.14);
+  --color-info: #5aa9ff;
+  --color-info-soft: rgb(90 169 255 / 0.14);
+
+  --color-rank-1: #f2b544;
+  --color-rank-2: #c9cdd3;
+  --color-rank-3: #d8935e;
+
+  --color-overlay: rgb(0 0 0 / 0.72);
+
+  --breakpoint-xs: 26rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --shadow-card: 0 1px 0 var(--color-line);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
 }
 
-/* Mode terang: nilai berbeda, bukan hasil inversi. */
+/* §3.2 mode terang: nilai berbeda, bukan hasil inversi. */
 [data-theme="light"] {
-  --color-canvas: #ffffff;
-  --color-surface: #f7f7f8;
-  --color-surface-2: #efeff1;
-  --color-surface-3: #e4e4e7;
-  --color-line: #e2e2e5;
-  --color-line-strong: #c9c9ce;
+  --color-canvas: #fbf8f6;
+  --color-surface: #f3eeeb;
+  --color-surface-2: #eae3df;
+  --color-surface-3: #ddd4cf;
+  --color-line: #e2d9d4;
+  --color-line-strong: #a89c97;
 
-  --color-ink: #101012;
-  --color-muted: #54545c;
-  --color-subtle: #77777f;
+  --color-ink: #1a1413;
+  --color-muted: #5c514d;
+  --color-subtle: #6b5f5a;
 
-  --color-brand: #e50914;
-  --color-brand-strong: #c4070f;
-  --color-brand-press: #a3060c;
-  --color-brand-text: #c4070f;
-  --color-brand-soft: rgb(229 9 20 / 0.08);
-  --color-brand-line: rgb(229 9 20 / 0.28);
+  --color-brand: #d92d27;
+  --color-brand-strong: #c8261f;
+  --color-brand-press: #a81d18;
+  --color-brand-fg: #ffffff;
+  --color-brand-text: #bd1f1a;
+  --color-brand-soft: rgb(217 45 39 / 0.09);
+  --color-brand-line: rgb(217 45 39 / 0.28);
 
-  --color-ok: #0f7b3f;
-  --color-warn: #9a5b00;
-  --color-danger: #b42318;
-  --color-info: #0b62c4;
+  --color-ok: #0b6b37;
+  --color-ok-soft: rgb(11 107 55 / 0.1);
+  --color-warn: #7f4a00;
+  --color-warn-soft: rgb(127 74 0 / 0.1);
+  --color-danger: #a8200f;
+  --color-danger-soft: rgb(168 32 15 / 0.09);
+  --color-info: #0a57ad;
+  --color-info-soft: rgb(10 87 173 / 0.09);
+
+  --color-rank-1: #7a5300;
+  --color-rank-2: #4f5660;
+  --color-rank-3: #7f4419;
+
+  --color-overlay: rgb(26 20 19 / 0.55);
+
+  --shadow-pop: 0 12px 32px rgb(26 20 19 / 0.18);
+}
+
+/*
+ * §3.3 tipografi — self-host, tanpa CDN pihak ketiga. Dua berkas variable font
+ * subset latin, total ~69 KB, di bawah anggaran 90 KB.
+ */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+/* §3.4 dan §3.5 — spasi, elevasi, gerak. */
+:root {
+  --z-header: 40;
+  --z-chips: 35;
+  --z-sheet: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+  --z-intro: 80;
+
+  --w-content: 1200px;
+  --w-narrow: 720px;
+  --w-form: 440px;
+  --w-form-wide: 560px;
+
+  --t-fast: 120ms;
+  --t-base: 180ms;
+  --t-reveal: 400ms;
+  --t-slow: 600ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    scroll-padding-top: 4.5rem;
+    scroll-padding-top: 5rem;
   }
 
   body {
@@ -74,6 +174,12 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 
   :focus-visible {
@@ -93,20 +199,27 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+
+    .reveal {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 
 /*
- * Motif megamendung dipakai sebagai CSS mask, bukan gambar berwarna: satu aset,
- * warnanya mengikuti token sehingga otomatis ikut tema. Dilarang di belakang
- * teks paragraf atau di area baca panjang — kontras harus tetap aman.
+ * §2.2 motif megamendung. Dipakai sebagai CSS mask, bukan gambar berwarna: satu
+ * aset, warnanya mengikuti token sehingga otomatis ikut tema. Dilarang di
+ * belakang teks paragraf atau di area baca panjang — kontras harus tetap aman.
+ *
+ *   <div class="pattern pattern-fade" style="--pattern-o:.08;--pattern-size:260px">
  */
-.pattern-surface {
+.pattern {
   position: relative;
   isolation: isolate;
 }
 
-.pattern-surface::before {
+.pattern::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -114,16 +227,88 @@
   background-color: var(--color-brand);
   -webkit-mask-image: url("/pattern.svg");
   mask-image: url("/pattern.svg");
-  -webkit-mask-size: 260px 260px;
-  mask-size: 260px 260px;
+  -webkit-mask-size: var(--pattern-size, 260px) var(--pattern-size, 260px);
+  mask-size: var(--pattern-size, 260px) var(--pattern-size, 260px);
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
-  opacity: 0.06;
+  opacity: var(--pattern-o, 0.06);
   pointer-events: none;
 }
 
-.pattern-surface--strong::before {
-  opacity: 0.1;
-  -webkit-mask-size: 320px 320px;
-  mask-size: 320px 320px;
+/* Memudar ke bawah supaya motif tidak menabrak konten di bawahnya. */
+.pattern-fade::before {
+  -webkit-mask-image: url("/pattern.svg"), linear-gradient(#000 40%, transparent);
+  mask-image: url("/pattern.svg"), linear-gradient(#000 40%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/*
+ * Gerak latar: lapisan dibuat lebih lebar satu tile lalu digeser tepat satu
+ * tile, sehingga putaran mulus. Hanya `transform`, jadi berjalan di GPU.
+ * Hanya untuk hero, halaman masuk, dan layar pembuka.
+ */
+.pattern-drift::before {
+  inset: 0 calc(var(--pattern-size, 260px) * -1) 0 0;
+  animation: jk-drift 90s linear infinite;
+}
+
+@keyframes jk-drift {
+  to {
+    transform: translate3d(calc(var(--pattern-size, 260px) * -1), 0, 0);
+  }
+}
+
+/* §3.5.3 reveal — dipasang hook `use-in-view`, satu kali per elemen. */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity var(--t-reveal) var(--ease),
+    transform var(--t-reveal) var(--ease);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+
+.reveal[data-in="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Konten harus terbaca tanpa JavaScript: sebelum hidrasi tidak disembunyikan. */
+html:not([data-js="on"]) .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* §3.5.4 mode hemat — mematikan gerak latar dan arus laporan, bukan reveal. */
+html.lite .pattern-drift::before {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pattern-drift::before {
+    animation: none;
+  }
+}
+
+/* Teks yang hanya untuk pembaca layar. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Sembunyikan scrollbar rak horizontal tanpa mematikan scroll-nya. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

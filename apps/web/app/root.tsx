@@ -14,11 +14,14 @@ import { I18nProvider, createTranslator, readThemeCookie, resolveLocale } from "
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+  // Font self-host (§3.3): dua berkas variable subset latin, ~69 KB total.
+  // Hanya keluarga display yang di-preload karena ia yang muncul di LCP.
   {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+    rel: "preload",
+    href: "/fonts/bricolage-grotesque-latin.woff2",
+    as: "font",
+    type: "font/woff2",
+    crossOrigin: "anonymous",
   },
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 ];
@@ -51,8 +54,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang={locale} data-theme={theme === "system" ? "dark" : theme}>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content={theme === "light" ? "#ffffff" : "#0a0a0b"} />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content={theme === "light" ? "#fbf8f6" : "#120f0e"} />
         <Meta />
         <Links />
       </head>
@@ -64,7 +67,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var d=document.documentElement;if(d.dataset.theme==="dark"&&localStorage.getItem("jangkau-theme")==="system"){d.dataset.theme=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}}catch(e){}})();`,
+            __html: `(function(){var d=document.documentElement;try{d.dataset.js="on";if(d.dataset.theme==="dark"&&localStorage.getItem("jangkau-theme")==="system"){d.dataset.theme=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}var c=navigator.connection||{};if(c.saveData||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)){d.classList.add("lite");}}catch(e){}})();`,
           }}
         />
         {children}
@@ -101,7 +104,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-6">
-      <p className="text-sm font-semibold tracking-wide text-brand-text uppercase">Jangkau</p>
+      <p className="text-sm font-semibold text-brand-text">Jangkau</p>
       <h1 className="text-3xl font-bold">{title}</h1>
       <p className="text-muted">{detail}</p>
       <a

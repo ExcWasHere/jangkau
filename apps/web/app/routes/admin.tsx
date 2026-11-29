@@ -493,7 +493,7 @@ function AdminBody() {
         ) : (
           <div className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[560px] border-collapse text-[13px]">
-              <thead className="bg-surface-2 text-left text-[11px] uppercase tracking-wide text-subtle">
+              <thead className="bg-surface-2 text-left text-[12px] font-semibold text-subtle">
                 <tr>
                   <th className="px-3 py-2 font-semibold">{t("adminAudit.when")}</th>
                   <th className="px-3 py-2 font-semibold">{t("adminAudit.actor")}</th>

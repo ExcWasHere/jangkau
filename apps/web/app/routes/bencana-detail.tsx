@@ -11,7 +11,7 @@ import { ApplyPanel, PoskoEditor } from "~/features/event/apply-panel";
 import { ReportContentButton } from "~/features/moderation/report-button";
 import { translatorFromMatches, useT } from "~/i18n";
 import { AppShell } from "~/shared/layout/app-shell";
-import { apiFetch } from "~/shared/api/client";
+import { ApiError, apiFetch } from "~/shared/api/client";
 import { useToast } from "~/shared/ui/toast";
 
 export function meta({ data, matches }: Route.MetaArgs) {
@@ -107,19 +107,32 @@ export default function EventDetailPage() {
       return;
     }
 
-    const result = await apiFetch<{ likeCount: number; likedByMe: boolean }>(
-      `/events/${event.id}/like`,
-      { method: like.mine ? "DELETE" : "POST", token },
-    );
+    try {
+      const result = await apiFetch<{ likeCount: number; likedByMe: boolean; likesLocked: boolean }>(
+        `/events/${event.id}/like`,
+        { method: like.mine ? "DELETE" : "POST", token },
+      );
 
-    setLike({ count: result.likeCount, mine: result.likedByMe });
+      setLike({ count: result.likeCount, mine: result.likedByMe });
+    } catch (cause) {
+      // Aturan v1.1: dukungan tidak bisa ditarik setelah berita punya
+      // penanggung jawab. Pesannya sudah berisi angka ambang dari server.
+      toast.push(cause instanceof ApiError ? cause.message : t("common.loadFailed"), "error");
+    }
   }
+
+  /**
+   * Di Pantau, dukungan terkunci: tombol berhenti menjadi tombol dan berubah
+   * menjadi label "Kamu mendukung". Menampilkan tombol yang selalu gagal lebih
+   * buruk daripada tidak menampilkan tombol.
+   */
+  const likesLocked = detail.event.likesLocked;
 
   return (
     <AppShell>
       <article className="flex flex-col gap-6">
         <header className="flex flex-col gap-2">
-          <p className="text-[12px] font-bold tracking-wide text-brand-text">
+          <p className="text-[12px] font-semibold text-brand-text">
             {event.hasPersonInCharge
               ? t("event.kindPantau")
               : event.section === "leaderboard"
@@ -127,21 +140,29 @@ export default function EventDetailPage() {
                 : t("feed.sectionTerbaru")}
           </p>
           <h1 className="text-[28px] font-bold leading-tight">{event.title}</h1>
-          <p className="text-[13px] text-muted">
-            {region} · {t("event.reportedAt", { time: relativeTime(event.firstReportedAt, locale) })}
-          </p>
+          <div className="flex flex-col gap-0.5 text-[13px] text-muted">
+            <span>{region}</span>
+            <span>{t("event.reportedAt", { time: relativeTime(event.firstReportedAt, locale) })}</span>
+          </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => void toggleLike()}
-              aria-pressed={like.mine}
-              className={`rounded-lg border px-4 py-2 text-[14px] font-semibold ${
-                like.mine ? "border-brand bg-brand-soft text-brand-text" : "border-line"
-              }`}
-            >
-              {like.mine ? t("event.supported") : t("event.support")} · {like.count}
-            </button>
+            {likesLocked ? (
+              <span className="rounded-[var(--radius-md)] border border-ok/40 bg-ok-soft px-4 py-2 text-[14px] font-semibold text-ok">
+                {t("event.supported")} · <span className="tabular-nums">{like.count}</span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void toggleLike()}
+                aria-pressed={like.mine}
+                className={`rounded-[var(--radius-md)] border px-4 py-2 text-[14px] font-semibold ${
+                  like.mine ? "border-brand bg-brand-soft text-brand-text" : "border-line-strong"
+                }`}
+              >
+                {like.mine ? t("event.supported") : t("event.support")} ·{" "}
+                <span className="tabular-nums">{like.count}</span>
+              </button>
+            )}
             {detail.personInCharge.length > 0 ? (
               <Link
                 to={`/bencana/${event.id}/donasi`}
@@ -277,14 +298,16 @@ export default function EventDetailPage() {
                   <p className="text-[13px] text-muted">
                     {posko.address ?? t("event.addressEmpty")}
                   </p>
-                  <p className="mt-2 text-[13px]">
-                    <span className="font-semibold">
-                      {t("event.headcount", { count: posko.headcount })}
-                    </span>
-                    {posko.capacity
-                      ? ` · ${t("event.capacity", { count: posko.capacity })}`
-                      : ""}
+                  {/* Dua baris, bukan satu string bertitik tengah: pembaca layar
+                      membacanya per bagian, dan keduanya informasi berbeda. */}
+                  <p className="mt-2 text-[13px] font-semibold">
+                    {t("event.headcount", { count: posko.headcount })}
                   </p>
+                  {posko.capacity ? (
+                    <p className="text-[13px] text-muted">
+                      {t("event.capacity", { count: posko.capacity })}
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>

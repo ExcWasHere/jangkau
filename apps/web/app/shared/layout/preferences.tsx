@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { useAuthState } from "~/features/auth/session";
 import { useT } from "~/i18n";
 import {
-  DEFAULT_LOCALE,
   LOCALE_COOKIE,
   LOCALE_LABELS,
   LOCALES,
@@ -34,20 +33,110 @@ function applyTheme(theme: Theme) {
 }
 
 /**
- * Pemilih bahasa dan tema. Preferensi berlaku seketika di perangkat ini dan
- * disimpan ke akun bila pengguna login, supaya ikut di perangkat lain.
+ * Logika preferensi dipakai dua tempat: menu dropdown di navbar dan daftar radio
+ * di menu ponsel. Disatukan di sini supaya keduanya tidak bisa berbeda perilaku.
  */
-export function PreferencesMenu() {
-  const { t, locale } = useT();
+function usePreferences() {
+  const { locale } = useT();
   const { token } = useAuthState();
-  const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("dark");
-  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem("jangkau-theme");
     if (stored === "dark" || stored === "light" || stored === "system") setTheme(stored);
   }, []);
+
+  async function persist(patch: { theme?: Theme; locale?: Locale }) {
+    if (!token) return;
+    try {
+      await apiFetch("/me/preferences", {
+        method: "PATCH",
+        token,
+        body: JSON.stringify(patch),
+      });
+    } catch {
+      // Preferensi lokal sudah berlaku; kegagalan menyimpan ke akun bukan
+      // alasan mengganggu pengguna dengan galat.
+    }
+  }
+
+  function changeTheme(next: Theme) {
+    setTheme(next);
+    applyTheme(next);
+    void persist({ theme: next });
+  }
+
+  function changeLocale(next: Locale) {
+    writeCookie(LOCALE_COOKIE, next);
+    void persist({ locale: next });
+    // Bahasa memengaruhi HTML yang dirender server, jadi halaman dimuat ulang.
+    window.location.reload();
+  }
+
+  return { locale, theme, changeTheme, changeLocale };
+}
+
+/** Daftar radio bahasa dan tema, dipakai di menu ponsel. */
+export function PreferencesInline() {
+  const { t } = useT();
+  const { locale, theme, changeTheme, changeLocale } = usePreferences();
+
+  return (
+    <div className="flex flex-col gap-4">
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-[12px] font-semibold text-subtle">{t("shell.menuLanguage")}</legend>
+        {LOCALES.map((value) => (
+          <label
+            key={value}
+            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] px-2 text-[15px] hover:bg-surface-2"
+          >
+            <input
+              type="radio"
+              name="locale-mobile"
+              value={value}
+              checked={locale === value}
+              onChange={() => changeLocale(value)}
+            />
+            {LOCALE_LABELS[value]}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-[12px] font-semibold text-subtle">{t("shell.menuTheme")}</legend>
+        {THEME_KEYS.map((value) => (
+          <label
+            key={value}
+            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] px-2 text-[15px] hover:bg-surface-2"
+          >
+            <input
+              type="radio"
+              name="theme-mobile"
+              value={value}
+              checked={theme === value}
+              onChange={() => changeTheme(value)}
+            />
+            {value === "dark"
+              ? t("preferences.themeDark")
+              : value === "light"
+                ? t("preferences.themeLight")
+                : t("preferences.themeSystem")}
+          </label>
+        ))}
+      </fieldset>
+    </div>
+  );
+}
+
+/**
+ * Pemilih bahasa dan tema untuk navbar. Preferensi berlaku seketika di perangkat
+ * ini dan disimpan ke akun bila pengguna login, supaya ikut di perangkat lain.
+ */
+export function PreferencesMenu() {
+  const { t } = useT();
+  const { locale, theme, changeTheme, changeLocale } = usePreferences();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -67,33 +156,6 @@ export function PreferencesMenu() {
     };
   }, [open]);
 
-  function changeTheme(next: Theme) {
-    setTheme(next);
-    applyTheme(next);
-    void persist({ theme: next });
-  }
-
-  function changeLocale(next: Locale) {
-    writeCookie(LOCALE_COOKIE, next);
-    void persist({ locale: next });
-    // Bahasa memengaruhi HTML yang dirender server, jadi halaman dimuat ulang.
-    window.location.reload();
-  }
-
-  async function persist(patch: { theme?: Theme; locale?: Locale }) {
-    if (!token) return;
-    try {
-      await apiFetch("/me/preferences", {
-        method: "PATCH",
-        token,
-        body: JSON.stringify(patch),
-      });
-    } catch {
-      // Preferensi lokal sudah berlaku; kegagalan menyimpan ke akun bukan
-      // alasan mengganggu pengguna dengan galat.
-    }
-  }
-
   return (
     <div ref={containerRef} className="relative">
       <button
@@ -102,7 +164,7 @@ export function PreferencesMenu() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={`${t("preferences.language")} / ${t("preferences.theme")}`}
-        className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-semibold text-muted hover:text-ink"
+        className="flex h-11 min-w-11 items-center justify-center rounded-[var(--radius-md)] px-2 text-[13px] font-semibold text-muted hover:bg-surface-2 hover:text-ink"
       >
         {locale.toUpperCase()}
       </button>
@@ -111,16 +173,16 @@ export function PreferencesMenu() {
         <div
           role="dialog"
           aria-label={`${t("preferences.language")} / ${t("preferences.theme")}`}
-          className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-line bg-surface p-3 shadow-xl"
+          className="absolute right-0 top-full z-[var(--z-modal)] mt-2 w-56 rounded-[var(--radius-lg)] border border-line bg-surface p-3 shadow-[var(--shadow-pop)]"
         >
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-[11px] font-bold tracking-wide text-subtle uppercase">
+            <legend className="mb-1 text-[12px] font-semibold text-subtle">
               {t("preferences.language")}
             </legend>
             {LOCALES.map((value) => (
               <label
                 key={value}
-                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2"
+                className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2 py-1.5 text-[13px] hover:bg-surface-2"
               >
                 <input
                   type="radio"
@@ -137,13 +199,13 @@ export function PreferencesMenu() {
           <hr className="my-2 border-line" />
 
           <fieldset className="flex flex-col gap-1">
-            <legend className="mb-1 text-[11px] font-bold tracking-wide text-subtle uppercase">
+            <legend className="mb-1 text-[12px] font-semibold text-subtle">
               {t("preferences.theme")}
             </legend>
             {THEME_KEYS.map((value) => (
               <label
                 key={value}
-                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-surface-2"
+                className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2 py-1.5 text-[13px] hover:bg-surface-2"
               >
                 <input
                   type="radio"
@@ -165,5 +227,3 @@ export function PreferencesMenu() {
     </div>
   );
 }
-
-export { DEFAULT_LOCALE };
