@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Route } from "./+types/donasi-detail";
 
 import { useAuthState } from "~/features/auth/session";
-import { formatRupiah } from "~/features/feed/api";
+import { formatRupiah } from "~/shared/lib/format";
 import type { EventDetail } from "~/features/feed/api";
 import type { Donation } from "~/features/donate/api";
 import { fetchDonation, remainingTime, simulatePaid } from "~/features/donate/api";
@@ -148,105 +148,81 @@ export default function DonationPage() {
 
   return (
     <AppShell back>
-      <div className="mx-auto grid w-full max-w-[var(--w-content)] gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-14">
-        <div className="flex min-w-0 flex-col gap-5">
-          <header className="flex flex-col gap-2">
+      {/*
+        Halaman ini sengaja hanya berisi QRIS, satu kolom di tengah. Ringkasan
+        nominal dan penerima sudah tampil di halaman sebelumnya saat pengguna
+        memilih; mengulanginya di sini hanya menambah panel yang harus dibaca
+        ulang, dan memecah perhatian dari satu hal yang perlu dilakukan:
+        memindai kode.
+      */}
+      <div className="mx-auto flex w-full max-w-[520px] flex-col gap-5">
+        <header className="flex flex-col items-center gap-1 text-center">
+          <Link
+            to={`/bencana/${donation.eventId}`}
+            className="text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
+          >
+            {eventTitle || t("donate.title")}
+          </Link>
+          <h1 className="text-[clamp(1.5rem,1.2rem+1.1vw,2rem)] font-bold leading-tight tracking-[-0.02em]">
+            {isPaid ? t("donate.paid") : t("donate.payTitle")}
+          </h1>
+          <p className="text-[14px] tabular-nums text-muted">
+            {formatRupiah(donation.amount, locale)}
+            {picName ? ` · ${picName}` : ""}
+          </p>
+        </header>
+
+        {isPaid ? (
+          <div className="rise rounded-[var(--radius-xl)] border border-ok/40 bg-ok-soft p-6">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ok text-[var(--color-canvas)]">
+                <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M5 12l4 4 10-10" />
+                </svg>
+              </span>
+              <p className="text-[16px] font-semibold text-ok">{t("donate.paid")}</p>
+            </div>
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
+              <dt className="text-muted">{t("donate.orderId")}</dt>
+              <dd className="font-mono tabular-nums text-ink">{donation.orderId}</dd>
+              <dt className="text-muted">{t("donate.status")}</dt>
+              <dd className="font-semibold text-ok">{t("donate.paid")}</dd>
+            </dl>
             <Link
               to={`/bencana/${donation.eventId}`}
-              className="text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
+              className="group mt-5 flex h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line-strong text-[14px] font-semibold text-ink transition-colors hover:border-brand hover:text-brand-text"
             >
-              {eventTitle || t("donate.title")}
+              {t("donate.seeDistribution")}
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className="h-4 w-4 transition-transform duration-[var(--t-fast)] group-hover:translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M5 12h13M13 6l6 6-6 6" />
+              </svg>
             </Link>
-            <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
-              {isPaid ? t("donate.paid") : t("donate.payTitle")}
-            </h1>
-          </header>
-
-          {isPaid ? (
-            <div className="rise rounded-[var(--radius-xl)] border border-ok/40 bg-ok-soft p-6">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-ok text-[var(--color-canvas)]">
-                  <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M5 12l4 4 10-10" />
-                  </svg>
-                </span>
-                <p className="text-[16px] font-semibold text-ok">{t("donate.paid")}</p>
-              </div>
-              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
-                <dt className="text-muted">{t("donate.orderId")}</dt>
-                <dd className="font-mono tabular-nums text-ink">{donation.orderId}</dd>
-                <dt className="text-muted">{t("donate.status")}</dt>
-                <dd className="font-semibold text-ok">{t("donate.paid")}</dd>
-              </dl>
-            </div>
-          ) : remainingTime(donation.expiresAt) === null ? (
-            <div className="rounded-[var(--radius-xl)] border border-danger/40 bg-danger-soft p-6">
-              <p className="text-[15px] font-semibold text-danger">{t("donate.expired")}</p>
-              <button
-                type="button"
-                onClick={() => navigate(`/bencana/${donation.eventId}/donasi`)}
-                className="mt-4 flex h-11 items-center rounded-[var(--radius-md)] bg-brand px-5 text-[14px] font-semibold text-[var(--color-brand-fg)] transition-colors hover:bg-brand-strong"
-              >
-                {t("donate.newQr")}
-              </button>
-            </div>
-          ) : (
-            <QrPanel donation={donation} onExpired={() => void load()} />
-          )}
-
-          {!isPaid && provider === "mock" ? (
-            <SimulatePayButton donation={donation} onPaid={setDonation} />
-          ) : null}
-        </div>
-
-        {/* -------------------------------------------------------- ringkasan */}
-        <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="flex flex-col gap-4 rounded-[var(--radius-xl)] border border-line bg-surface p-5">
-            <h2 className="text-[13px] font-semibold text-subtle">{t("donate.summary")}</h2>
-
-            <div>
-              <p className="text-[12px] text-subtle">{t("donate.summaryAmount")}</p>
-              <p className="mt-0.5 text-[28px] font-bold leading-none tabular-nums text-ink">
-                {formatRupiah(donation.amount, locale)}
-              </p>
-            </div>
-
-            {picName ? (
-              <div className="border-t border-line pt-3">
-                <p className="text-[12px] text-subtle">{t("donate.summaryTo")}</p>
-                <p className="mt-0.5 text-[15px] font-semibold text-ink">{picName}</p>
-              </div>
-            ) : null}
-
-            <div className="border-t border-line pt-3">
-              <p className="text-[12px] text-subtle">{t("donate.method")}</p>
-              <p className="mt-0.5 text-[14px] font-semibold text-ink">
-                QRIS{provider === "mock" ? ` · ${t("donate.simulated")}` : ""}
-              </p>
-            </div>
-
-            {isPaid ? (
-              <Link
-                to={`/bencana/${donation.eventId}`}
-                className="group flex h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line-strong text-[14px] font-semibold text-ink transition-colors hover:border-brand hover:text-brand-text"
-              >
-                {t("donate.seeDistribution")}
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  className="h-4 w-4 transition-transform duration-[var(--t-fast)] group-hover:translate-x-0.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M5 12h13M13 6l6 6-6 6" />
-                </svg>
-              </Link>
-            ) : (
-              <p className="text-[12px] leading-relaxed text-subtle">{t("donate.summaryNote")}</p>
-            )}
           </div>
-        </aside>
+        ) : remainingTime(donation.expiresAt) === null ? (
+          <div className="rounded-[var(--radius-xl)] border border-danger/40 bg-danger-soft p-6 text-center">
+            <p className="text-[15px] font-semibold text-danger">{t("donate.expired")}</p>
+            <button
+              type="button"
+              onClick={() => navigate(`/bencana/${donation.eventId}/donasi`)}
+              className="mx-auto mt-4 flex h-11 items-center rounded-[var(--radius-md)] bg-brand px-5 text-[14px] font-semibold text-[var(--color-brand-fg)] transition-colors hover:bg-brand-strong"
+            >
+              {t("donate.newQr")}
+            </button>
+          </div>
+        ) : (
+          <QrPanel donation={donation} onExpired={() => void load()} />
+        )}
+
+        {!isPaid && provider === "mock" ? (
+          <SimulatePayButton donation={donation} onPaid={setDonation} />
+        ) : null}
       </div>
 
       {isPaid && showThanks ? (

@@ -8,6 +8,7 @@ import { getSupabaseBrowserClient } from "~/shared/lib/supabase";
 import { AuthCarousel } from "~/features/auth/login-carousel";
 import { BackButton, IntroOverlay } from "~/features/auth/intro";
 import { translatorFromMatches, useT } from "~/i18n";
+import { TextField } from "~/shared/ui/field";
 import { Megamendung } from "~/shared/ui/megamendung";
 import { Wordmark } from "~/shared/ui/wordmark";
 
@@ -135,48 +136,43 @@ export default function Login() {
               </div>
 
               <form onSubmit={onSubmit} className="flex flex-col gap-4">
-                <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink">
-                  {t("signIn.email")}
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    className="h-11 rounded-[var(--radius-md)] border border-line bg-surface-2 px-3 text-[15px] font-normal text-ink outline-none focus:border-brand"
-                  />
-                </label>
+                <TextField
+                  label={t("signIn.email")}
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
 
-                <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink">
-                  {t("signIn.password")}
-                  <span className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      className="h-11 w-full rounded-[var(--radius-md)] border border-line bg-surface-2 px-3 pr-12 text-[15px] font-normal text-ink outline-none focus:border-brand"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((value) => !value)}
-                      aria-label={showPassword ? t("signIn.hidePassword") : t("signIn.showPassword")}
-                      className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-ink"
-                    >
-                      <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6">
-                        {showPassword ? (
-                          <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.4 5.4A9.9 9.9 0 0112 5c5 0 9 4.5 9 7 0 .9-.6 2.1-1.7 3.3M6.2 6.9C3.9 8.4 3 10.4 3 12c0 2.5 4 7 9 7 1.3 0 2.5-.3 3.6-.8" />
-                        ) : (
-                          <>
-                            <path d="M3 12s3.6-7 9-7 9 7 9 7-3.6 7-9 7-9-7-9-7z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </>
-                        )}
-                      </svg>
-                    </button>
-                  </span>
-                </label>
+                <div className="relative">
+                  <TextField
+                    label={t("signIn.password")}
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className="pr-12"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? t("signIn.hidePassword") : t("signIn.showPassword")}
+                    className="absolute right-1 top-[1.85rem] flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] text-muted hover:text-ink"
+                  >
+                    <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6">
+                      {showPassword ? (
+                        <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.4 5.4A9.9 9.9 0 0112 5c5 0 9 4.5 9 7 0 .9-.6 2.1-1.7 3.3M6.2 6.9C3.9 8.4 3 10.4 3 12c0 2.5 4 7 9 7 1.3 0 2.5-.3 3.6-.8" />
+                      ) : (
+                        <>
+                          <path d="M3 12s3.6-7 9-7 9 7 9 7-3.6 7-9 7-9-7-9-7z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </>
+                      )}
+                    </svg>
+                  </button>
+                </div>
 
                 {error ? (
                   <p

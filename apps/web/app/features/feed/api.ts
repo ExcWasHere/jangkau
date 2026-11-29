@@ -153,9 +153,3 @@ export function fetchLeaderboard(limit = 10): Promise<{ items: LeaderboardItem[]
 export function fetchPantau(limit = 6): Promise<{ items: PantauItem[]; thresholdLikes: number }> {
   return get(`/events/pantau?limit=${limit}`);
 }
-
-/**
- * Pemformat dipusatkan di `shared/lib/format.ts`; diekspor ulang di sini supaya
- * pemanggil lama (kartu, detail, donasi) tidak perlu diubah satu per satu.
- */
-export { formatRupiah, relativeTime } from "~/shared/lib/format";

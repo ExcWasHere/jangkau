@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/konfirmasi";
 
 import { useSession } from "~/features/auth/session";
-import { formatRupiah, relativeTime } from "~/features/feed/api";
+import { formatRupiah, relativeTime } from "~/shared/lib/format";
 import { fetchPendingConfirmations, type PendingConfirmation } from "~/features/funds/api";
 import { ConfirmationForm } from "~/features/funds/components";
 import { translatorFromMatches, useT } from "~/i18n";

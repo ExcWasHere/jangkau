@@ -28,7 +28,7 @@ export function SectionPage({ section, items }: { section: FeedSection; items: F
   const copy = COPY[section];
 
   return (
-    <AppShell>
+    <AppShell back>
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
           <h1 className="text-[28px] font-extrabold">{t(copy.title)}</h1>

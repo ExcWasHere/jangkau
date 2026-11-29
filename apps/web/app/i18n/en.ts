@@ -87,6 +87,9 @@ export const en = {
     homeTitle: "Aid that reaches the right place.",
     homeIntro:
       "Residents report disasters around them. Reports about the same event merge into one story, then gather support together. Once a verified person in charge steps in, shelter needs and spending become public.",
+    donorLabel: "{count} donors",
+    needsProgressLabel: "Shelter needs fulfilled",
+    needsFulfilled: "{pct}% of shelter needs fulfilled",
     loadMore: "Load more",
   },
 
@@ -377,7 +380,6 @@ export const en = {
     donorNamePlaceholder: "Name shown on the report page",
     anonymous: "Hide my name",
     guestEmail: "Email (optional)",
-    guestEmailHint: "Used to link this donation to your account later.",
     submit: "Continue to payment",
     creating: "Preparing QRIS…",
     payTitle: "Scan the QRIS",

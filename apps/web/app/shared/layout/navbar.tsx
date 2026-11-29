@@ -49,26 +49,25 @@ export function Navbar({ signedIn, back = false }: { signedIn: boolean; back?: b
   const active = useScrollSpy(SECTION_IDS);
 
   const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
-  // Sembunyi saat scroll turun hanya di bawah 1024 px, dan tidak pernah saat
-  // menu terbuka. Di desktop navbar selalu tersedia.
+  /*
+   * Navbar **tidak pernah** disembunyikan saat menggulir. Versi sebelumnya
+   * menyembunyikannya di bawah 1024 px, dan pada layar dengan penskalaan
+   * tampilan itu berarti navbar menghilang begitu pengguna menggulir sedikit —
+   * terlihat seperti tata letak yang bergeser. Satu-satunya perubahan saat
+   * menggulir adalah bayangan, yang menandakan halaman sudah bergerak.
+   */
   useEffect(() => {
-    let lastY = window.scrollY;
     let frame = 0;
 
     const onScroll = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const y = window.scrollY;
-        setScrolled(y > 24);
-        const belowDesktop = window.innerWidth < 1024;
-        setHidden(belowDesktop && !menuOpen && y > lastY && y > 240);
-        lastY = y;
+        setScrolled(window.scrollY > 24);
       });
     };
 
@@ -78,16 +77,14 @@ export function Navbar({ signedIn, back = false }: { signedIn: boolean; back?: b
       window.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [menuOpen]);
+  }, []);
 
   const links = onLanding ? LANDING_LINKS : ROUTE_LINKS;
 
   return (
     <>
       <div
-        className={`pointer-events-none fixed inset-x-0 top-0 z-[var(--z-header)] px-3 pt-3 transition-transform duration-[var(--t-base)] sm:px-4 sm:pt-4 ${
-          hidden ? "-translate-y-[120%]" : "translate-y-0"
-        }`}
+        className="pointer-events-none fixed inset-x-0 top-0 z-[var(--z-header)] px-3 pt-3 sm:px-4 sm:pt-4"
       >
         <header
           className={`glass glass-sheen pointer-events-auto mx-auto grid h-14 w-full max-w-[var(--w-content)] grid-cols-[auto_1fr_auto] items-center gap-2 rounded-full pl-2 pr-2 transition-shadow duration-[var(--t-base)] sm:h-16 sm:pl-3 ${

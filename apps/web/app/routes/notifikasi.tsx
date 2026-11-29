@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/notifikasi";
 
 import { useSession } from "~/features/auth/session";
-import { relativeTime } from "~/features/feed/api";
+import { relativeTime } from "~/shared/lib/format";
 import {
   announceNotificationsChanged,
   fetchNotifications,

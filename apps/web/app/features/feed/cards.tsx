@@ -8,6 +8,8 @@
 import { Link } from "react-router";
 
 import type { FeedItem, LeaderboardItem, PantauItem } from "~/features/feed/api";
+import { useT } from "~/i18n";
+import { localizeEvent, translateRegionName } from "~/i18n/event-copy";
 import { formatNumber, formatRegion, formatRupiah, relativeTime } from "~/shared/lib/format";
 import { Badge } from "~/shared/ui/badge";
 import { Megamendung } from "~/shared/ui/megamendung";
@@ -18,10 +20,11 @@ const SECTION_TONE = {
   terbaru: "terbaru",
 } as const;
 
+/** Lencana section mengikuti bahasa aktif, bukan teks tetap Indonesia. */
 const SECTION_LABEL = {
-  leaderboard: "Leaderboard",
-  pantau: "Pantau",
-  terbaru: "Terbaru",
+  leaderboard: "landing.badgeLeaderboard",
+  pantau: "landing.badgePantau",
+  terbaru: "landing.badgeTerbaru",
 } as const;
 
 /** Ikon garis 24 px per jenis bencana, dipakai saat foto tidak tersedia. */
@@ -113,6 +116,8 @@ export function SupportRow({
   postCount: number;
   poskoCount: number;
 }) {
+  const { t } = useT();
+
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
       <span className="flex items-center gap-1.5">
@@ -125,16 +130,26 @@ export function SupportRow({
           <path d="M12 20s-7-4.4-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.6-7 9-7 9z" />
         </svg>
         <strong className="font-semibold tabular-nums text-ink">{formatNumber(likeCount)}</strong>
-        dukungan
+        {t("feed.supportLabel")}
       </span>
-      <span className="tabular-nums">{formatNumber(postCount)} pelapor</span>
-      <span className="tabular-nums">{formatNumber(poskoCount)} posko</span>
+      <span className="tabular-nums">
+        {formatNumber(postCount)} {t("feed.reporterLabel")}
+      </span>
+      <span className="tabular-nums">
+        {formatNumber(poskoCount)} {t("feed.poskoLabel")}
+      </span>
     </div>
   );
 }
 
 /** Kartu feed biasa: dipakai di rak, grid, dan hasil pencarian. */
 export function EventCard({ event, locale = "id-ID" }: { event: FeedItem; locale?: string }) {
+  const { t } = useT();
+  const copy = localizeEvent(event, locale);
+  const region = formatRegion(event.region, "Lokasi tidak disebut", (name) =>
+    translateRegionName(name, locale),
+  );
+
   return (
     <article className="@container">
       <Link
@@ -147,13 +162,13 @@ export function EventCard({ event, locale = "id-ID" }: { event: FeedItem; locale
           disasterType={event.disasterType}
           badges={
             <Badge tone={SECTION_TONE[event.section]} onPhoto>
-              {SECTION_LABEL[event.section]}
+              {t(SECTION_LABEL[event.section])}
             </Badge>
           }
         />
         <div className="p-4">
           <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-ink group-hover:text-brand-text">
-            {event.title}
+            {copy.title}
           </h3>
           <div className="mt-2 flex flex-col gap-1">
             <Meta>
@@ -161,7 +176,7 @@ export function EventCard({ event, locale = "id-ID" }: { event: FeedItem; locale
                 <path d="M12 21s-7-6-7-11a7 7 0 1114 0c0 5-7 11-7 11z" />
                 <circle cx="12" cy="10" r="2.5" />
               </svg>
-              {formatRegion(event.region, "Lokasi tidak disebut")}
+              {region}
             </Meta>
             <Meta>
               <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -186,6 +201,7 @@ export function PodiumCard({
   item: LeaderboardItem;
   locale?: string;
 }) {
+  const { t } = useT();
   const medal =
     item.rank === 1
       ? "border-rank-1/60"
@@ -196,6 +212,10 @@ export function PodiumCard({
           : "border-line";
   const rankColor =
     item.rank === 1 ? "text-rank-1" : item.rank === 2 ? "text-rank-2" : "text-rank-3";
+  const copy = localizeEvent({ id: item.id, title: item.title, summary: null }, locale);
+  const region = formatRegion(item.region, "Lokasi tidak disebut", (name) =>
+    translateRegionName(name, locale),
+  );
 
   return (
     /*
@@ -221,9 +241,9 @@ export function PodiumCard({
         />
         <div className="flex flex-1 flex-col p-4">
           <h3 className="line-clamp-2 min-h-[2.6em] text-[16px] font-semibold leading-snug text-ink">
-            {item.title}
+            {copy.title}
           </h3>
-          <p className="mt-1 text-[13px] text-muted">{formatRegion(item.region, "Lokasi tidak disebut")}</p>
+          <p className="mt-1 text-[13px] text-muted">{region}</p>
           <div className="mt-auto">
             <SupportRow likeCount={item.likeCount} postCount={item.postCount} poskoCount={item.poskoCount} />
           </div>
@@ -235,6 +255,12 @@ export function PodiumCard({
 
 /** Kartu Pantau: dukungan tetap tampil, ditambah dana dan progres kebutuhan. */
 export function PantauCard({ item, locale = "id-ID" }: { item: PantauItem; locale?: string }) {
+  const { t } = useT();
+  const copy = localizeEvent({ id: item.id, title: item.title, summary: null }, locale);
+  const region = formatRegion(item.region, "Lokasi tidak disebut", (name) =>
+    translateRegionName(name, locale),
+  );
+
   return (
     <article className="@container relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
       {/* Pita merah 3 px: penanda "sudah ditangani", bukan merah aksi. */}
@@ -247,30 +273,32 @@ export function PantauCard({ item, locale = "id-ID" }: { item: PantauItem; local
           badges={
             <>
               <Badge tone="pantau" onPhoto>
-                Pantau
+                {t("landing.badgePantau")}
               </Badge>
               {item.reachedLeaderboardAt && (
                 <Badge tone="reached" onPhoto>
-                  Lolos Leaderboard
+                  {t("landing.badgeReached")}
                 </Badge>
               )}
             </>
           }
         />
         <div className="p-4">
-          <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-ink">{item.title}</h3>
-          <p className="mt-1 text-[13px] text-muted">{formatRegion(item.region, "Lokasi tidak disebut")}</p>
+          <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-ink">{copy.title}</h3>
+          <p className="mt-1 text-[13px] text-muted">{region}</p>
           <SupportRow likeCount={item.likeCount} postCount={item.postCount} poskoCount={item.poskoCount} />
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Badge tone="pic">Sudah ada penanggung jawab · {item.picCount}</Badge>
+            <Badge tone="pic">{t("feed.hasPic", { count: item.picCount })}</Badge>
           </div>
 
           <div className="mt-3 flex items-baseline justify-between gap-2">
             <span className="text-[15px] font-semibold tabular-nums text-ink">
               {formatRupiah(item.totalDonated, locale)}
             </span>
-            <span className="text-[12px] text-subtle">{formatNumber(item.donorCount)} donatur</span>
+            <span className="text-[12px] text-subtle">
+              {t("feed.donorLabel", { count: formatNumber(item.donorCount) })}
+            </span>
           </div>
 
           <div className="mt-2">
@@ -280,7 +308,7 @@ export function PantauCard({ item, locale = "id-ID" }: { item: PantauItem; local
               aria-valuenow={item.needsFulfilledPct}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Kebutuhan posko terpenuhi"
+              aria-label={t("feed.needsProgressLabel")}
             >
               <div
                 className="h-full rounded-full bg-brand transition-[width] duration-[var(--t-slow)]"
@@ -288,7 +316,7 @@ export function PantauCard({ item, locale = "id-ID" }: { item: PantauItem; local
               />
             </div>
             <p className="mt-1 text-[12px] text-subtle">
-              {item.needsFulfilledPct}% kebutuhan posko terpenuhi
+              {t("feed.needsFulfilled", { pct: item.needsFulfilledPct })}
             </p>
           </div>
         </div>

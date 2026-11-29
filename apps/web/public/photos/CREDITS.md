@@ -1,25 +1,9 @@
 # Photo credits
 
-Semua foto berasal dari Pexels dan dipakai di bawah
-[Pexels License](https://www.pexels.com/license/): gratis untuk dipakai,
-tanpa kewajiban atribusi, tidak boleh dijual ulang apa adanya.
+Foto demo dipakai sebagai ilustrasi konteks, bukan dokumentasi kejadian nyata
+di Indonesia. Data di aplikasi adalah data sintetis.
 
-| File | Sumber | Pemotret |
-|---|---|---|
-| `6647178.jpg` | https://www.pexels.com/photo/6647178/ | RDNE Stock project |
-| `6646778.jpg` | https://www.pexels.com/photo/6646778/ | RDNE Stock project |
-| `6646880.jpg` | https://www.pexels.com/photo/6646880/ | RDNE Stock project |
-| `10834810.jpg` | https://www.pexels.com/photo/10834810/ | Ihsan Adityawarman |
-
-Foto dipakai sebagai ilustrasi konteks logistik bantuan, bukan dokumentasi
-kejadian nyata di Indonesia. Data di aplikasi adalah data sintetis.
-
-Sengaja tidak dipakai: foto yang menampilkan anak-anak atau korban yang bisa
-dikenali. Halaman pemasaran tidak perlu memakai wajah orang dalam kesulitan,
-dan proposal menetapkan bahwa foto lapangan tidak boleh memotret individu
-yang dapat diidentifikasi.
-
-## Foto hero dan halaman masuk (v1.1)
+## Foto hero dan halaman masuk
 
 | Berkas | Sumber | Pemotret / pemilik | Lisensi |
 |---|---|---|---|
@@ -32,3 +16,8 @@ Dipilih karena menampilkan aksi kemanusiaan Indonesia (dapur umum, distribusi
 logistik, pencarian korban), bukan wajah korban yang bisa dikenali. Foto hero
 dipakai sebagai latar dengan lapisan gelap, bukan sebagai klaim dokumentasi
 kejadian yang sedang dilaporkan di aplikasi.
+
+Sengaja tidak dipakai: foto yang menampilkan anak-anak atau korban yang bisa
+dikenali. Halaman pemasaran tidak perlu memakai wajah orang dalam kesulitan.
+
+Foto berita di feed berasal dari R2 (`posts/2026/11/...`), bukan dari folder ini.

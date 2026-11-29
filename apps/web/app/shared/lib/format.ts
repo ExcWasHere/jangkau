@@ -90,13 +90,21 @@ export function formatCountdown(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-/** Wilayah satu baris: `Malang, Jawa Timur`. */
+/**
+ * Wilayah satu baris: `Malang, Jawa Timur`.
+ *
+ * `translate` dipakai untuk nama yang punya padanan Inggris baku
+ * (`i18n/event-copy.ts`). Tanpa itu, kartu berbahasa Inggris tetap menampilkan
+ * "Jakarta Selatan" — setengah terjemahan, dan itu terlihat seperti bug.
+ */
 export function formatRegion(
   region: { village?: string | null; district?: string | null; regency?: string | null; province?: string | null },
   fallback = "",
+  translate?: (name: string | null | undefined) => string | null,
 ): string {
+  const pick = (value: string | null | undefined) => (translate ? translate(value) : value);
   return (
-    [region.regency ?? region.district ?? region.village, region.province]
+    [pick(region.regency ?? region.district ?? region.village), pick(region.province)]
       .filter(Boolean)
       .join(", ") || fallback
   );
