@@ -1,94 +1,87 @@
-import type { FeedItem } from "~/features/feed/api";
 import { useAuthState } from "~/features/auth/session";
 import { useT } from "~/i18n";
 import { useInView } from "~/shared/hooks/use-in-view";
 import { ButtonLink } from "~/shared/ui/button";
-import { Megamendung } from "~/shared/ui/megamendung";
-import { ReportStream } from "./report-stream";
 
 /**
- * A. Hero (design.md §4.3.A).
+ * A. Hero (design.md §4.3.A, revisi: latar foto penuh).
  *
- * Teks hero adalah elemen LCP, jadi tidak ada gambar besar di atas lipatan:
- * arus laporan memakai foto `loading="lazy"` dan `fetchpriority="low"`.
+ * Foto bencana Indonesia dipakai sebagai latar penuh — seperti halaman depan
+ * layanan streaming: satu gambar besar, judul di atasnya, dua aksi. Foto adalah
+ * bukti, jadi ia yang mengisi layar, bukan kartu-kartu kecil.
  *
- * Urutan muncul satu kali: judul baris 1, baris 2, penjelasan, tombol, arus
- * laporan — total di bawah 900 ms. Tanpa JavaScript semuanya langsung terlihat
- * karena `.reveal` hanya disembunyikan saat `html[data-js="on"]`.
+ * Teks tetap elemen LCP: foto dimuat `fetchpriority="high"` tetapi tidak
+ * memblokir teks, dan judul dirender langsung (bukan setelah JS). Lapisan gelap
+ * (`scrim-hero`) wajib — tanpa itu judul putih di atas langit tidak pernah
+ * mencapai kontras minimum.
  */
-export function Hero({ items, locale = "id-ID" }: { items: FeedItem[]; locale?: string }) {
+export function Hero() {
   const { t } = useT();
   const { session } = useAuthState();
-  const { ref, inView } = useInView<HTMLDivElement>();
+  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0 });
 
   return (
-    <section id="apa-itu" className="relative overflow-hidden">
-      <Megamendung opacity={0.08} size={260} drift fade className="absolute inset-0 -z-10" />
+    <section id="apa-itu" className="relative isolate overflow-hidden">
+      <img
+        src="/photos/hero-erupsi.webp"
+        alt=""
+        aria-hidden
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover object-center"
+      />
+      <div aria-hidden className="scrim-hero absolute inset-0" />
 
       <div
         ref={ref}
-        className="mx-auto grid w-full max-w-[var(--w-content)] gap-10 px-4 pb-16 pt-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center lg:gap-16 lg:px-8 lg:pb-24 lg:pt-20"
+        className="relative mx-auto flex min-h-[86svh] w-full max-w-[var(--w-content)] flex-col justify-end px-4 pb-16 pt-32 sm:min-h-[92svh] lg:px-8 lg:pb-24"
       >
-        <div>
-          <h1 className="text-[clamp(2.25rem,1.4rem+3.6vw,4rem)] font-extrabold leading-[1.05] tracking-[-0.03em]">
-            <span className="reveal block" data-in={inView}>
-              {t("landing.heroTitle1")}
-            </span>
-            <span className="reveal block text-brand-text" data-in={inView} style={{ "--i": 1 } as React.CSSProperties}>
-              {t("landing.heroTitle2")}
-            </span>
-          </h1>
-
-          <p
-            className="reveal mt-5 max-w-[52ch] text-[16px] leading-relaxed text-muted"
+        <h1 className="max-w-[20ch] text-[clamp(2.5rem,1.2rem+5.4vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-ink">
+          <span className="reveal block" data-in={inView}>
+            {t("landing.heroTitle1")}
+          </span>
+          <span
+            className="reveal block text-brand"
             data-in={inView}
-            style={{ "--i": 2 } as React.CSSProperties}
+            style={{ "--i": 1 } as React.CSSProperties}
           >
-            {t("landing.heroSub")}
-          </p>
+            {t("landing.heroTitle2")}
+          </span>
+        </h1>
 
-          <div
-            className="reveal mt-7 flex flex-wrap items-center gap-3"
-            data-in={inView}
-            style={{ "--i": 3 } as React.CSSProperties}
-          >
-            {/*
-              Satu merah per layar, dan isinya menyesuaikan sesi: menawarkan
-              "Masuk" kepada orang yang sudah masuk adalah jalan buntu kecil
-              yang membuat pengguna ragu apakah sesinya benar.
-            */}
-            <ButtonLink to={session ? "/unggah" : "/masuk"} size="lg">
-              {session ? t("nav.upload") : t("landing.heroCta")}
-            </ButtonLink>
-            <a
-              href="#semua"
-              className="inline-flex h-12 items-center px-2 text-[15px] font-semibold text-muted underline-offset-4 hover:text-ink hover:underline"
-            >
-              {t("landing.heroSecondary")}
-            </a>
-          </div>
-
-          {/* Definisi tiga simpul: alur produk dalam satu baris, tanpa panah teks. */}
-          <ol
-            className="reveal mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted"
-            data-in={inView}
-            style={{ "--i": 4 } as React.CSSProperties}
-          >
-            {[t("landing.heroFlow1"), t("landing.heroFlow2"), t("landing.heroFlow3")].map((label, index) => (
-              <li key={label} className="flex items-center gap-3">
-                {index > 0 && <span aria-hidden className="h-px w-6 bg-line-strong" />}
-                <span className="font-medium text-ink">{label}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <p
+          className="reveal mt-5 max-w-[54ch] text-[16px] leading-relaxed text-ink/85 sm:text-[17px]"
+          data-in={inView}
+          style={{ "--i": 2 } as React.CSSProperties}
+        >
+          {t("landing.heroSub")}
+        </p>
 
         <div
-          className="reveal"
+          className="reveal mt-8 flex flex-wrap items-center gap-3"
           data-in={inView}
-          style={{ "--i": 5 } as React.CSSProperties}
+          style={{ "--i": 3 } as React.CSSProperties}
         >
-          <ReportStream items={items} locale={locale} />
+          <ButtonLink to={session ? "/unggah" : "/masuk"} size="lg" className="group">
+            {session ? t("nav.upload") : t("landing.heroCta")}
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="h-4 w-4 transition-transform duration-[var(--t-fast)] group-hover:translate-x-0.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M5 12h13M13 6l6 6-6 6" />
+            </svg>
+          </ButtonLink>
+
+          <a
+            href="#semua"
+            className="glass inline-flex h-12 items-center rounded-[var(--radius-md)] px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-surface-2/70"
+          >
+            {t("landing.heroSecondary")}
+          </a>
         </div>
       </div>
     </section>

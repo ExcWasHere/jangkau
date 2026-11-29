@@ -44,15 +44,15 @@ export function ApplyPanel({
 
   if (application?.status === "approved") {
     return (
-      <p className="rounded-xl border border-ok/40 bg-ok/10 px-4 py-3 text-[13px] text-ok">
+      <span className="rounded-full bg-ok-soft px-3 py-1 text-[12px] font-semibold text-ok">
         {t("eventApply.approved")}
-      </p>
+      </span>
     );
   }
 
   if (application?.status === "applied") {
     return (
-      <div className="rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-[13px] text-warn">
+      <div className="rounded-[var(--radius-md)] border border-warn/40 bg-warn-soft px-4 py-3 text-[13px] text-warn">
         <p>{t("eventApply.pending")}</p>
         {token ? (
           <button
@@ -81,39 +81,26 @@ export function ApplyPanel({
 
   if (meLoading) {
     return (
-      <p className="rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-muted">
-        {t("common.loadingSession")}
-      </p>
+      <span className="text-[12px] text-subtle">{t("common.loadingSession")}</span>
     );
   }
 
-  if (!token) {
-    return (
-      <div className="rounded-xl border border-line bg-surface px-4 py-3 text-[13px]">
-        <p className="text-muted">{t("eventApply.signIn")}</p>
-        <button
-          type="button"
-          onClick={() => navigate("/masuk")}
-          className="mt-2 rounded-lg bg-brand px-3 py-1.5 text-[12px] font-semibold text-white"
-        >
-          {t("nav.signIn")}
-        </button>
-      </div>
-    );
-  }
+  /*
+   * Tamu tidak melihat apa pun di sini. Kotak "Masuk untuk mengajukan diri"
+   * yang muncul tiba-tiba di tengah halaman berita terasa seperti iklan dan
+   * memutus alur membaca; tombol Masuk sudah ada di navbar dan di kotak bantuan.
+   */
+  if (!token) return null;
 
   if (!distributor) {
     return (
-      <div className="rounded-xl border border-line bg-surface px-4 py-3 text-[13px]">
-        <p className="text-muted">{t("eventApply.needVerified")}</p>
-        <button
-          type="button"
-          onClick={() => navigate("/dashboard")}
-          className="mt-2 rounded-lg bg-brand px-3 py-1.5 text-[12px] font-semibold text-white"
-        >
-          {t("eventApply.becomeDistributor")}
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => navigate("/dashboard")}
+        className="text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
+      >
+        {t("eventApply.becomeDistributor")}
+      </button>
     );
   }
 
@@ -122,7 +109,7 @@ export function ApplyPanel({
   // tombolnya tidak menyesatkan.
   if (distributor.verification_status === "pending") {
     return (
-      <div className="rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-[13px] text-warn">
+      <div className="rounded-[var(--radius-md)] border border-warn/40 bg-warn-soft px-4 py-3 text-[13px] text-warn">
         <p>{t("dashboard.pendingNote")}</p>
         <button
           type="button"

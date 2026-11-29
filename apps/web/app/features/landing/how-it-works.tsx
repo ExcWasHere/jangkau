@@ -5,40 +5,55 @@ import { useInView } from "~/shared/hooks/use-in-view";
 import { SectionHeading } from "./why";
 
 /**
- * D. Cara pakai (design.md §4.3.D).
+ * D. Cara pakai (design.md §4.3.D, revisi).
  *
- * Dua jalur dalam tab karena produk ini punya dua tipe akun. Penomoran dipakai
- * karena isinya memang urutan. Pindah tab memakai `role="tablist"` dengan panah
- * kiri/kanan, dan garis penghubung terisi mengikuti posisi langkah — di desktop
- * horizontal, di ponsel vertikal.
+ * Dua jalur dalam tab karena produk ini punya dua tipe akun. Garis penghubung
+ * tumbuh dari kiri ke kanan sekali saat bagian masuk layar, lalu tiap langkah
+ * masuk berurutan — gerak yang menjelaskan urutan, bukan menghias.
+ *
+ * Pindah tab memakai `role="tablist"` dengan panah kiri/kanan; isi berganti
+ * dengan fade pendek supaya tidak terasa seperti memuat ulang.
  */
-export function HowItWorksSection() {
+export function HowItWorksSection({ thresholdLikes }: { thresholdLikes: number }) {
   const { t } = useT();
-  const { ref, inView } = useInView<HTMLDivElement>();
+  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.25 });
   const [tab, setTab] = useState<"resident" | "distributor">("resident");
 
   const resident = [
-    t("landing.howResident1"),
-    t("landing.howResident2"),
-    t("landing.howResident3"),
-    t("landing.howResident4"),
+    { title: t("landing.stepResident1"), hint: t("landing.stepHintResident1"), icon: "M12 5v14M5 12h14" },
+    { title: t("landing.stepResident2"), hint: t("landing.stepHintResident2"), icon: "M4 7h7v10H4zM13 7h7v10h-7z" },
+    {
+      title: t("landing.stepResident3"),
+      hint: t("landing.stepHintResident3", { n: thresholdLikes }),
+      icon: "M12 20s-7-4.4-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.6-7 9-7 9z",
+    },
+    { title: t("landing.stepResident4"), hint: t("landing.stepHintResident4"), icon: "M4 6h16v12H4zM8 15h4" },
   ];
+
   const distributor = [
-    t("landing.howDistributor1"),
-    t("landing.howDistributor2"),
-    t("landing.howDistributor3"),
-    t("landing.howDistributor4"),
+    {
+      title: t("landing.stepDistributor1"),
+      hint: t("landing.stepHintDistributor1"),
+      icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-6 8-6s8 2 8 6",
+    },
+    { title: t("landing.stepDistributor2"), hint: t("landing.stepHintDistributor2"), icon: "M5 12l4 4 10-10" },
+    { title: t("landing.stepDistributor3"), hint: t("landing.stepHintDistributor3"), icon: "M4 19V9M10 19V5M16 19v-7M22 19H2" },
+    { title: t("landing.stepDistributor4"), hint: t("landing.stepHintDistributor4"), icon: "M3 8l9-5 9 5v9l-9 5-9-5z" },
   ];
 
   const steps = tab === "resident" ? resident : distributor;
 
   return (
-    <section id="cara-pakai" className="border-t border-line">
-      <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-16 lg:px-8 lg:py-24">
-        <SectionHeading title={t("landing.howTitle")} />
+    <section id="cara-pakai" className="relative">
+      <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-20 lg:px-8 lg:py-28">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <SectionHeading title={t("landing.howTitle")} sub={t("landing.howSub")} />
 
-        <div ref={ref} className="flex flex-col gap-8">
-          <div role="tablist" aria-label={t("landing.howTitle")} className="flex flex-wrap gap-1 border-b border-line">
+          <div
+            role="tablist"
+            aria-label={t("landing.howTitle")}
+            className="mb-8 inline-flex rounded-full border border-line bg-surface/60 p-1"
+          >
             {(
               [
                 { id: "resident", label: t("landing.howTabResident") },
@@ -60,42 +75,62 @@ export function HowItWorksSection() {
                     setTab((current) => (current === "resident" ? "distributor" : "resident"));
                   }
                 }}
-                className={`-mb-px border-b-2 px-4 py-3 text-[14px] font-semibold transition-colors ${
-                  tab === item.id
-                    ? "border-brand text-ink"
-                    : "border-transparent text-muted hover:text-ink"
+                className={`h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+                  tab === item.id ? "bg-brand text-[var(--color-brand-fg)]" : "text-muted hover:text-ink"
                 }`}
               >
                 {item.label}
               </button>
             ))}
           </div>
+        </div>
+
+        <div ref={ref} className="relative">
+          {/* Garis penghubung: tumbuh sekali, di belakang lingkaran nomor. */}
+          <span
+            aria-hidden
+            className="grow-line absolute left-6 right-6 top-7 hidden h-px bg-gradient-to-r from-brand via-brand to-line-strong sm:block"
+            data-in={inView}
+          />
 
           <ol
             role="tabpanel"
             id={`panel-${tab}`}
             aria-labelledby={`tab-${tab}`}
-            className="relative grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+            className="relative grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4"
           >
-            {/* Garis penghubung: horizontal di desktop, vertikal di ponsel. */}
-            <span
-              aria-hidden
-              className="absolute left-4 top-0 hidden h-full w-px origin-top bg-line-strong transition-transform duration-[var(--t-slow)] sm:block lg:left-0 lg:top-5 lg:h-px lg:w-full lg:origin-left"
-              style={{ transform: inView ? "scale(1)" : "scale(0)" }}
-            />
             {steps.map((step, index) => (
               <li
-                key={step}
-                className="reveal relative flex gap-4 lg:flex-col lg:gap-3"
-                data-in={inView}
-                style={{ "--i": index } as React.CSSProperties}
+                key={step.title}
+                className="group relative flex gap-4 sm:flex-col sm:gap-4"
+                style={{ animationDelay: `${index * 90}ms` }}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong bg-canvas text-[14px] font-bold tabular-nums text-ink">
-                  {index + 1}
+                <span
+                  className={`relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border bg-canvas transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-brand ${
+                    inView ? "border-brand/70" : "border-line-strong"
+                  }`}
+                >
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 24 24"
+                    className="h-6 w-6 text-brand-text"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d={step.icon} />
+                  </svg>
+                  <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[12px] font-bold tabular-nums text-[var(--color-brand-fg)]">
+                    {index + 1}
+                  </span>
                 </span>
-                <p className="text-[14px] leading-relaxed text-muted lg:max-w-[28ch] lg:bg-canvas lg:pt-2">
-                  {step}
-                </p>
+
+                <div className="min-w-0 pt-1 sm:pt-0">
+                  <p className="text-[15px] font-semibold leading-snug text-ink">{step.title}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-muted">{step.hint}</p>
+                </div>
               </li>
             ))}
           </ol>

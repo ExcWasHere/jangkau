@@ -20,15 +20,7 @@ export function MonitorSection({ items, locale = "id-ID" }: { items: PantauItem[
   return (
     <section id="pantau" className="border-t border-line">
       <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-16 lg:px-8 lg:py-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading title={t("landing.monitorTitle")} sub={t("landing.monitorSub")} />
-          <a
-            href="/pantau"
-            className="mb-8 text-[14px] font-semibold text-brand-text underline-offset-4 hover:underline"
-          >
-            {t("feed.seeAll")}
-          </a>
-        </div>
+        <SectionHeading title={t("landing.monitorTitle")} sub={t("landing.monitorSub")} />
 
         {items.length === 0 ? (
           <div className="rounded-[var(--radius-lg)] border border-dashed border-line-strong bg-surface p-8">

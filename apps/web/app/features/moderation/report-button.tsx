@@ -54,8 +54,20 @@ export function ReportContentButton({
       <button
         type="button"
         onClick={() => toast.push(t("report.signIn"), "info")}
-        className="text-[12px] font-semibold text-muted underline"
+        className="flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line-strong text-[13px] font-semibold text-muted transition-colors hover:border-danger/50 hover:bg-danger-soft hover:text-danger"
       >
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 21V4M5 4h9l-1.5 4H19l-1.5 4H5" />
+        </svg>
         {t("report.title")}
       </button>
     );
@@ -70,8 +82,20 @@ export function ReportContentButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-[12px] font-semibold text-muted underline hover:text-ink"
+        className="flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line-strong text-[13px] font-semibold text-muted transition-colors hover:border-danger/50 hover:bg-danger-soft hover:text-danger"
       >
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M5 21V4M5 4h9l-1.5 4H19l-1.5 4H5" />
+        </svg>
         {t("report.title")}
       </button>
 

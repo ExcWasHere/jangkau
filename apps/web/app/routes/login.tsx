@@ -5,7 +5,8 @@ import type { Route } from "./+types/login";
 import { isSupabaseConfigured } from "~/shared/lib/env";
 import { useRedirectIfAuthenticated } from "~/features/auth/session";
 import { getSupabaseBrowserClient } from "~/shared/lib/supabase";
-import { BackButton, BrandPanel, IntroOverlay } from "~/features/auth/intro";
+import { AuthCarousel } from "~/features/auth/login-carousel";
+import { BackButton, IntroOverlay } from "~/features/auth/intro";
 import { translatorFromMatches, useT } from "~/i18n";
 import { Megamendung } from "~/shared/ui/megamendung";
 import { Wordmark } from "~/shared/ui/wordmark";
@@ -77,7 +78,7 @@ export default function Login() {
       <IntroOverlay onDone={finishIntro} />
 
       <main className="grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
-        <BrandPanel />
+        <AuthCarousel />
 
         <div className="flex flex-col px-5 py-4 sm:px-8">
           <div className="flex items-center justify-between">
@@ -93,7 +94,7 @@ export default function Login() {
                 <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
                   {t("signIn.title")}
                 </h1>
-                <p className="mt-2 text-[14px] text-muted">{t("auth.signInIntro")}</p>
+                <p className="mt-2 text-[15px] text-muted">{t("signIn.intro")}</p>
               </div>
 
               {!isSupabaseConfigured && (

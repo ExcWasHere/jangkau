@@ -6,6 +6,7 @@ import { useInView } from "~/shared/hooks/use-in-view";
 import { useLiteMode, useReducedMotion } from "~/shared/hooks/use-lite-mode";
 import { formatNumber, formatRegion } from "~/shared/lib/format";
 import { Megamendung } from "~/shared/ui/megamendung";
+import { SectionAction } from "./section-action";
 import { SectionHeading } from "./why";
 
 /** Angka dukungan yang menghitung naik sekali saat kartu masuk layar (§4.3.E). */
@@ -66,19 +67,18 @@ export function LeaderboardSection({
    * tengah, #3 kanan dibuat dengan `order` di desktop saja.
    */
   const podium = top.filter((item): item is LeaderboardItem => Boolean(item));
-  const podiumOrder = (rank: number) => (rank === 1 ? "lg:order-2" : rank === 2 ? "lg:order-1" : "lg:order-3");
+  /** Kolom visual: #2 kiri, #1 tengah, #3 kanan. Urutan DOM tetap peringkat. */
+  const columnStart = (rank: number) =>
+    rank === 1 ? "sm:col-start-2" : rank === 2 ? "sm:col-start-1 sm:row-start-1" : "sm:col-start-3";
 
   return (
     <section id="leaderboard" className="border-t border-line">
       <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-16 lg:px-8 lg:py-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading title={t("landing.boardTitle")} sub={t("landing.boardSub", { n: thresholdLikes })} />
-          <a
-            href="/leaderboard"
-            className="mb-8 text-[14px] font-semibold text-brand-text underline-offset-4 hover:underline"
-          >
-            {t("feed.seeAll")}
-          </a>
+          <SectionHeading title={t("landing.boardTitle")} />
+          <SectionAction to="/leaderboard" className="mb-8">
+            {t("landing.openLeaderboard")}
+          </SectionAction>
         </div>
 
         {items.length === 0 ? (
@@ -92,21 +92,36 @@ export function LeaderboardSection({
           </div>
         ) : (
           <div ref={ref}>
-            <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:items-end">
+            {/*
+              Satu grid untuk ketiga kolom dan dua baris: kartu di baris pertama
+              (tinggi sama untuk semua, karena barisnya dibagi), plinth di baris
+              kedua. Kalau tiap kolom punya grid sendiri, `1fr` dihitung terpisah
+              dan kartu kembali berbeda tinggi — itu yang membuat podium terlihat
+              rusak. Urutan DOM tetap #1, #2, #3; posisi visual diatur
+              `col-start`, dan di ponsel plinth tidak dirender.
+            */}
+            <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-rows-[1fr_auto]">
               {podium.map((item) => (
-                <li
-                  key={item.id}
-                  className={`reveal flex flex-col ${podiumOrder(item.rank)}`}
-                  data-in={inView}
-                  style={{ "--i": item.rank === 1 ? 3 : item.rank === 2 ? 1 : 0 } as React.CSSProperties}
-                >
-                  <div className="relative">
+                <li key={item.id} className="reveal contents" data-in={inView}>
+                  <div
+                    className={`relative flex ${columnStart(item.rank)}`}
+                    style={{ "--i": item.rank === 1 ? 3 : item.rank === 2 ? 1 : 0 } as React.CSSProperties}
+                  >
                     {item.rank === 1 && (
-                      <Megamendung opacity={0.06} size={200} className="pointer-events-none absolute inset-0 -z-10 rounded-[var(--radius-xl)]" />
+                      <Megamendung
+                        opacity={0.06}
+                        size={200}
+                        className="pointer-events-none absolute inset-0 -z-10 rounded-[var(--radius-xl)]"
+                      />
                     )}
                     <PodiumCard item={item} locale={locale} />
                   </div>
-                  <Plinth rank={item.rank} height={item.rank === 1 ? "136px" : item.rank === 2 ? "96px" : "72px"} />
+                  <div className={`${columnStart(item.rank)} lg:row-start-2`}>
+                    <Plinth
+                      rank={item.rank}
+                      height={item.rank === 1 ? "136px" : item.rank === 2 ? "96px" : "72px"}
+                    />
+                  </div>
                   <span className="sr-only">
                     {t("landing.boardRankLabel", { rank: item.rank, likes: item.likeCount })}
                   </span>
