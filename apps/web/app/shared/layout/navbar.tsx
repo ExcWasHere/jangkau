@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
 
 import { useAuthState } from "~/features/auth/session";
 import { useMe } from "~/features/auth/use-me";
@@ -27,21 +27,24 @@ const ROUTE_LINKS: MenuLink[] = [
   { href: "/cari", labelKey: "shell.navSearch" },
 ];
 
-/** Id bagian untuk scroll-spy; diturunkan dari tautan anchor. */
 const SECTION_IDS = LANDING_LINKS.map((link) => link.href.slice(1));
 
 /**
  * Navbar mengambang bergaya kaca (glassmorphism).
  *
- * Satu elemen kaca per layar, dan hanya elemen ini yang memakai
- * `backdrop-filter` — itu batas anggaran performa di §3.5.4. Latar kaca tetap
- * diberi warna dasar 55% sehingga teks tidak kehilangan kontras di peramban
- * tanpa dukungan `backdrop-filter`, dan mode hemat mematikannya sepenuhnya.
+ * Susunan tiga kolom: wordmark di kiri, tautan di tengah, aksi di kanan. Versi
+ * sebelumnya menaruh tautan menempel pada wordmark dan menyisakan ruang kosong
+ * besar di tengah — terlihat seperti tata letak yang belum selesai.
+ *
+ * `back` menambahkan tombol kembali di kiri wordmark. Halaman detail memakai
+ * navbar yang sama persis dengan landing (isi tidak dikurangi) ditambah satu
+ * tombol itu, supaya perpindahan halaman tidak terasa seperti pindah aplikasi.
  */
-export function Navbar({ signedIn }: { signedIn: boolean }) {
+export function Navbar({ signedIn, back = false }: { signedIn: boolean; back?: boolean }) {
   const { t } = useT();
   const { me } = useMe();
   const location = useLocation();
+  const navigate = useNavigate();
   const onLanding = location.pathname === "/";
   const active = useScrollSpy(SECTION_IDS);
 
@@ -77,6 +80,8 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
     };
   }, [menuOpen]);
 
+  const links = onLanding ? LANDING_LINKS : ROUTE_LINKS;
+
   return (
     <>
       <div
@@ -85,56 +90,83 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
         }`}
       >
         <header
-          className={`glass glass-sheen pointer-events-auto mx-auto flex h-14 w-full max-w-[var(--w-content)] items-center gap-3 rounded-full pl-4 pr-2 transition-shadow duration-[var(--t-base)] sm:h-16 sm:pl-6 sm:pr-3 ${
+          className={`glass glass-sheen pointer-events-auto mx-auto grid h-14 w-full max-w-[var(--w-content)] grid-cols-[auto_1fr_auto] items-center gap-2 rounded-full pl-2 pr-2 transition-shadow duration-[var(--t-base)] sm:h-16 sm:pl-3 ${
             scrolled ? "shadow-[0_16px_40px_-24px_rgb(0_0_0/0.9)]" : ""
           }`}
         >
-          <Wordmark />
+          <div className="flex min-w-0 items-center gap-1">
+            {back ? (
+              <button
+                type="button"
+                onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
+                aria-label={t("detail.back")}
+                title={t("detail.back")}
+                className="group flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-2/70"
+              >
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5 transition-transform duration-[var(--t-base)] group-hover:-translate-x-0.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 12H6M12 18l-6-6 6-6" />
+                </svg>
+              </button>
+            ) : null}
+            <span className={back ? "hidden sm:inline-flex" : "inline-flex"}>
+              <Wordmark />
+            </span>
+          </div>
 
-          <nav aria-label={t("landing.allTitle")} className="ml-2 hidden items-center gap-1 lg:flex">
-            {onLanding
-              ? LANDING_LINKS.map((link) => {
-                  const id = link.href.slice(1);
-                  const isActive = active === id;
-                  return (
-                    <a
+          {/* Tautan tepat di tengah: kolom `1fr` di kedua sisi menyeimbangkan. */}
+          <nav aria-label={t("landing.allTitle")} className="hidden justify-center lg:flex">
+            <div className="flex items-center gap-0.5">
+              {onLanding
+                ? LANDING_LINKS.map((link) => {
+                    const id = link.href.slice(1);
+                    const isActive = active === id;
+                    return (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        aria-current={isActive ? "true" : undefined}
+                        className={`group relative rounded-full px-3 py-2 text-[13.5px] transition-colors ${
+                          isActive ? "text-ink" : "text-muted hover:text-ink"
+                        }`}
+                      >
+                        {t(link.labelKey)}
+                        <span
+                          aria-hidden
+                          className={`absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-brand transition-transform duration-[var(--t-base)] ${
+                            isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-50"
+                          }`}
+                        />
+                      </a>
+                    );
+                  })
+                : links.map((link) => (
+                    <NavLink
                       key={link.href}
-                      href={link.href}
-                      aria-current={isActive ? "true" : undefined}
-                      className={`group relative rounded-full px-3 py-2 text-[13.5px] transition-colors ${
-                        isActive ? "text-ink" : "text-muted hover:text-ink"
-                      }`}
+                      to={link.href}
+                      className={({ isActive }) =>
+                        `rounded-full px-3 py-2 text-[13.5px] transition-colors ${
+                          isActive ? "bg-surface-2/70 text-ink" : "text-muted hover:text-ink"
+                        }`
+                      }
                     >
                       {t(link.labelKey)}
-                      <span
-                        aria-hidden
-                        className={`absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-brand transition-transform duration-[var(--t-base)] ${
-                          isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-50"
-                        }`}
-                      />
-                    </a>
-                  );
-                })
-              : ROUTE_LINKS.map((link) => (
-                  <NavLink
-                    key={link.href}
-                    to={link.href}
-                    className={({ isActive }) =>
-                      `rounded-full px-3 py-2 text-[13.5px] transition-colors ${
-                        isActive ? "bg-surface-2/70 text-ink" : "text-muted hover:text-ink"
-                      }`
-                    }
-                  >
-                    {t(link.labelKey)}
-                  </NavLink>
-                ))}
+                    </NavLink>
+                  ))}
+            </div>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1">
+          <div className="flex items-center justify-end gap-1">
             <NotificationBell />
-            <div className="hidden lg:block">
-              <PreferencesMenu />
-            </div>
+            <PreferencesMenu />
 
             {signedIn ? (
               <Link
@@ -180,8 +212,10 @@ export function Navbar({ signedIn }: { signedIn: boolean }) {
       <MobileMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        links={onLanding ? LANDING_LINKS : ROUTE_LINKS}
+        links={links}
         signedIn={signedIn}
+        back={back}
+        onBack={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
       />
     </>
   );

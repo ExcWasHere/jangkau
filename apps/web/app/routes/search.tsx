@@ -73,7 +73,7 @@ export default function Search({ loaderData }: Route.ComponentProps) {
   ];
 
   return (
-    <AppShell>
+    <AppShell back>
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
           <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">

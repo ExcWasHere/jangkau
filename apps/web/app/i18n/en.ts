@@ -391,7 +391,14 @@ export const en = {
     simulateTitle: "Simulation mode",
     simulateBody:
       "Midtrans is not configured, so no money moves. The button below marks the donation as paid for demo purposes.",
+    simulated: "simulated",
     simulateButton: "Mark as paid (simulation)",
+    summary: "Summary",
+    summaryTo: "Delivered by",
+    summaryAmount: "Amount",
+    summaryAsGuest: "Guest",
+    summaryNote: "Funds are disbursed in stages and every purchase needs a receipt.",
+    scanHint: "Scan with any payment app",
     thanksTitle: "Thank you, kind soul.",
     thanksBody: "Your donation of {amount} to {pic} is recorded.",
     thanksDetail: "Details",
@@ -743,9 +750,19 @@ export const en = {
     likesLocked: "Support cannot be withdrawn once a story has a person in charge.",
   },
 
+  // Dialog gerbang masuk untuk aksi yang butuh akun.
+  gate: {
+    title: "Sign in first",
+    signIn: "Sign in",
+    later: "Not now",
+    support: "Support this story after signing in, so each account counts once.",
+    report: "Reporting content needs an account, so an admin can reach you about the decision.",
+  },
+
   // Detail page navbar and actions.
   detail: {
     back: "Back",
+    mapUnavailable: "The map could not load. The address above still works.",
     viewProfile: "View distributor profile",
   },
 
@@ -767,7 +784,7 @@ export const en = {
     skip: "Skip",
     intro: "From neighbours, for neighbours.",
     slideKitchen: "A public kitchen in Lombok after the earthquake — volunteers cooking for evacuees.",
-    slideLogistics: "BPBD logistics distribution for Mount Semeru eruption victims.",
+    slideEruption: "Mount Sinabung erupting in the morning — volcanic ash blanketing the villages below.",
     slideRescue: "Search and rescue teams combing the aftermath of the Semeru eruption.",
     brandTagline: "One disaster, one story.",
     introSr: "Jangkau. One disaster, one story.",

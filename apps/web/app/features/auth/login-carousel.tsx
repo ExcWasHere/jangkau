@@ -5,7 +5,7 @@ import { useLiteMode, useReducedMotion } from "~/shared/hooks/use-lite-mode";
 
 const SLIDES = [
   { src: "/photos/posko-dapur-umum.webp", captionKey: "signIn.slideKitchen" },
-  { src: "/photos/posko-logistik.webp", captionKey: "signIn.slideLogistics" },
+  { src: "/photos/posko-erupsi.webp", captionKey: "signIn.slideEruption" },
   { src: "/photos/posko-sar.webp", captionKey: "signIn.slideRescue" },
 ] as const;
 

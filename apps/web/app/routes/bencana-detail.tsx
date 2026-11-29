@@ -7,15 +7,16 @@ import type { RecentDonation } from "~/features/donate/api";
 import { fetchRecentDonations } from "~/features/donate/api";
 import { useAuthState } from "~/features/auth/session";
 import { ApplyPanel, PoskoEditor } from "~/features/event/apply-panel";
+import { LocationMap } from "~/features/event/location-map";
 import { ReportContentButton } from "~/features/moderation/report-button";
 import { translatorFromMatches, useT } from "~/i18n";
 import { INTL_LOCALE } from "~/i18n/config";
 import { AppShell } from "~/shared/layout/app-shell";
-import { DetailNav } from "~/shared/layout/detail-nav";
 import { ApiError, apiFetch } from "~/shared/api/client";
 import { useInView } from "~/shared/hooks/use-in-view";
 import { formatNumber, formatRegion, formatRupiah, relativeTime } from "~/shared/lib/format";
 import { Badge } from "~/shared/ui/badge";
+import { useSignInGate } from "~/shared/ui/sign-in-gate";
 import { useToast } from "~/shared/ui/toast";
 
 export function meta({ data, matches }: Route.MetaArgs) {
@@ -47,7 +48,10 @@ const LABEL_KEY = {
 /** Judul blok konten: satu gaya untuk semua bagian, supaya halaman tidak berisik. */
 function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="text-[20px] font-semibold tracking-[-0.01em] text-ink">
+    <h2
+      id={id}
+      className="scroll-mt-24 text-[20px] font-semibold tracking-[-0.01em] text-ink"
+    >
       {children}
     </h2>
   );
@@ -68,6 +72,7 @@ export default function EventDetailPage() {
   const intl = INTL_LOCALE[locale];
   const { token, ready } = useAuthState();
   const toast = useToast();
+  const gate = useSignInGate();
 
   const [detail, setDetail] = useState<EventDetail>(loaded.detail);
   const { event } = detail;
@@ -118,10 +123,7 @@ export default function EventDetailPage() {
   }, [event.id, ready, token]);
 
   async function toggleLike() {
-    if (!token) {
-      toast.push(t("event.signInToSupport"), "info");
-      return;
-    }
+    if (!gate.require(token, t("gate.support"))) return;
 
     try {
       const result = await apiFetch<{ likeCount: number; likedByMe: boolean; likesLocked: boolean }>(
@@ -141,8 +143,8 @@ export default function EventDetailPage() {
   const totalDonors = detail.personInCharge.reduce((sum, pic) => sum + pic.donationCount, 0);
 
   return (
-    <AppShell fullBleed navbar="none">
-      <DetailNav />
+    <AppShell fullBleed back>
+      {gate.dialog}
 
       <article className="pb-16">
         {/* ---------------------------------------------------------- sampul */}
@@ -158,7 +160,15 @@ export default function EventDetailPage() {
             ) : (
               <div className="h-full w-full bg-surface-2" />
             )}
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/55 to-canvas/25" />
+            {/*
+              Gradien hanya di bagian bawah. Sebelumnya lapisan `via-canvas/55`
+              menutupi seluruh foto, dan sampulnya terlihat seperti gambar yang
+              gagal dimuat — padahal foto adalah bukti, ia harus jelas.
+            */}
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-canvas to-transparent"
+            />
           </div>
 
           {/*
@@ -281,13 +291,13 @@ export default function EventDetailPage() {
                         <div>
                           <dt className="text-subtle">{t("event.raised")}</dt>
                           <dd className="font-semibold tabular-nums text-ink">
-                            {formatRupiah(Number(pic.totalIn), intl)}
+                            {Number(pic.totalIn) > 0 ? formatRupiah(Number(pic.totalIn), intl) : "—"}
                           </dd>
                         </div>
                         <div>
                           <dt className="text-subtle">{t("event.disbursed")}</dt>
                           <dd className="font-semibold tabular-nums text-ink">
-                            {formatRupiah(Number(pic.totalOut), intl)}
+                            {Number(pic.totalOut) > 0 ? formatRupiah(Number(pic.totalOut), intl) : "—"}
                           </dd>
                         </div>
                         <div>
@@ -409,7 +419,17 @@ export default function EventDetailPage() {
           </div>
 
           {/* ------------------------------------------------------------ sisi */}
-          <aside className="lg:sticky lg:top-24 lg:self-start">
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-28 lg:self-start">
+            {/* Peta lokasi bencana: koordinat asli dari PostGIS, bukan alamat
+                yang diketik ulang. */}
+            <LocationMap
+              lat={event.location.lat}
+              lng={event.location.lng}
+              label={event.title}
+              zoom={13}
+              className="h-[220px] w-full"
+            />
+
             <div className="flex flex-col gap-4 rounded-[var(--radius-xl)] border border-line bg-surface p-5">
               <div>
                 <p className="text-[12px] font-semibold text-subtle">{t("event.totalRaised")}</p>

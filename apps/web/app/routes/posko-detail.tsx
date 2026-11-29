@@ -1,8 +1,10 @@
 import type { Route } from "./+types/posko-detail";
 
 import { fetchPosko } from "~/features/distributors/api";
+import { LocationMap } from "~/features/event/location-map";
 import { translatorFromMatches, useT } from "~/i18n";
 import { INTL_LOCALE } from "~/i18n/config";
+import { useInView } from "~/shared/hooks/use-in-view";
 import { AppShell } from "~/shared/layout/app-shell";
 import { formatNumber, relativeTime } from "~/shared/lib/format";
 
@@ -30,10 +32,11 @@ export default function PoskoDetail({ loaderData }: Route.ComponentProps) {
   const { t, locale } = useT();
   const intl = INTL_LOCALE[locale];
   const { detail, missing } = loaderData;
+  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.05 });
 
   if (missing || !detail) {
     return (
-      <AppShell>
+      <AppShell back>
         <div className="rounded-[var(--radius-lg)] border border-dashed border-line-strong bg-surface p-8 text-center">
           <p className="text-[15px] font-semibold text-ink">{t("poskoDetail.notFound")}</p>
           <a
@@ -53,15 +56,14 @@ export default function PoskoDetail({ loaderData }: Route.ComponentProps) {
   const pct = totalNeeded > 0 ? Math.round((totalFulfilled / totalNeeded) * 100) : 0;
 
   return (
-    <AppShell>
-      <div className="flex flex-col gap-8">
-        <header className="flex flex-col gap-2">
-          <a
-            href={`/bencana/${posko.event_id}`}
-            className="text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
-          >
-            {t("landing.allTitle")}
-          </a>
+    <AppShell back>
+      <div ref={ref} className="flex flex-col gap-8">
+        {/*
+          Tanpa tautan "Semua laporan" di atas judul: jalan kembali sudah ada di
+          navbar (satu tombol), dan tautan itu hanya menambah satu tujuan yang
+          tidak jelas ke mana.
+        */}
+        <header className="reveal flex flex-col gap-2" data-in={inView}>
           <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
             {posko.name}
           </h1>
@@ -73,7 +75,11 @@ export default function PoskoDetail({ loaderData }: Route.ComponentProps) {
           )}
         </header>
 
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <dl
+          className="reveal grid grid-cols-2 gap-3 sm:grid-cols-3"
+          data-in={inView}
+          style={{ "--i": 1 } as React.CSSProperties}
+        >
           <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-4">
             <dt className="text-[12px] font-semibold text-subtle">{t("poskoDetail.headcount")}</dt>
             <dd className="mt-1 text-[20px] font-bold tabular-nums text-ink">
@@ -95,7 +101,18 @@ export default function PoskoDetail({ loaderData }: Route.ComponentProps) {
           </div>
         </dl>
 
-        <section className="flex flex-col gap-3">
+        {/* Koordinat berasal dari PostGIS; peta hanya menampilkannya. */}
+        <div className="reveal" data-in={inView} style={{ "--i": 2 } as React.CSSProperties}>
+          <LocationMap
+            lat={Number(posko.lat)}
+            lng={Number(posko.lng)}
+            label={posko.name}
+            zoom={15}
+            className="h-[260px] w-full sm:h-[320px]"
+          />
+        </div>
+
+        <section className="reveal flex flex-col gap-3" data-in={inView} style={{ "--i": 3 } as React.CSSProperties}>
           <h2 className="text-[18px] font-semibold text-ink">{t("poskoDetail.needsTitle")}</h2>
           {needs.length === 0 ? (
             <p className="rounded-[var(--radius-lg)] border border-dashed border-line-strong bg-surface p-6 text-[14px] text-muted">

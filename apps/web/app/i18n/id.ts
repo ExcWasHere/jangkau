@@ -393,7 +393,14 @@ export const id = {
     simulateTitle: "Mode simulasi",
     simulateBody:
       "Midtrans belum dikonfigurasi, jadi tidak ada uang yang berpindah. Tombol di bawah menandai donasi lunas untuk keperluan demo.",
+    simulated: "simulasi",
     simulateButton: "Tandai lunas (simulasi)",
+    summary: "Ringkasan",
+    summaryTo: "Disalurkan oleh",
+    summaryAmount: "Nominal",
+    summaryAsGuest: "Tamu",
+    summaryNote: "Dana dicairkan bertahap dan setiap pembelian wajib punya bukti belanja.",
+    scanHint: "Pindai dengan aplikasi pembayaran apa pun",
     thanksTitle: "Terima kasih, orang baik.",
     thanksBody: "Donasi {amount} untuk {pic} sudah tercatat.",
     thanksDetail: "Rincian",
@@ -750,9 +757,19 @@ export const id = {
     likesLocked: "Dukungan tidak bisa ditarik setelah berita punya penanggung jawab.",
   },
 
+  // Dialog gerbang masuk untuk aksi yang butuh akun.
+  gate: {
+    title: "Masuk dulu, ya",
+    signIn: "Masuk",
+    later: "Nanti saja",
+    support: "Dukung berita ini setelah masuk, supaya dukunganmu tercatat satu akun satu suara.",
+    report: "Laporan konten butuh akun, supaya admin bisa menghubungimu soal keputusannya.",
+  },
+
   // Navbar dan aksi halaman detail berita.
   detail: {
     back: "Kembali",
+    mapUnavailable: "Peta tidak bisa dimuat. Alamat di atas tetap bisa dipakai.",
     viewProfile: "Lihat profil penyalur",
   },
 
@@ -775,7 +792,7 @@ export const id = {
     skip: "Lewati",
     intro: "Dari sesama warga, untuk menolong warga.",
     slideKitchen: "Dapur umum di Lombok setelah gempa — relawan memasak untuk pengungsi.",
-    slideLogistics: "Distribusi logistik BPBD untuk korban erupsi Gunung Semeru.",
+    slideEruption: "Erupsi Gunung Sinabung di pagi hari — abu vulkanik menyelimuti desa di lerengnya.",
     slideRescue: "Tim pencarian dan pertolongan menelusuri dampak erupsi Semeru.",
     brandTagline: "Satu bencana, satu berita.",
     introSr: "Jangkau. Satu bencana, satu berita.",

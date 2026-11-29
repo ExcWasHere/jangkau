@@ -130,6 +130,9 @@ poskoRoutes.get("/:id", optionalAuth, async (c) => {
   const user = c.var.user;
   const admin = adminClient(c.env);
 
+  // Koordinat diambil dari view publik yang sudah mengekstrak PostGIS menjadi
+  // `lat`/`lng`. Tabel dasarnya menyimpan `geography` sebagai WKB, yang tidak
+  // bisa dibaca klien.
   const { data: posko, error: poskoError } = await admin
     .from("relief_posts")
     .select("*")
@@ -138,6 +141,14 @@ poskoRoutes.get("/:id", optionalAuth, async (c) => {
 
   if (poskoError) raiseDbError(poskoError);
   if (!posko) throw notFound("Posko tidak ditemukan");
+
+  const { data: publicRow, error: publicError } = await admin
+    .from("v_posko_public")
+    .select("lat, lng")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (publicError) raiseDbError(publicError);
 
   const allowed = await canManageEvent(c.env, posko.event_id, user?.id, user?.isAdmin ?? false);
   if (!allowed && (posko.status !== "active" || posko.surveyed_at === null)) {
@@ -153,7 +164,13 @@ poskoRoutes.get("/:id", optionalAuth, async (c) => {
   if (stockResult.error) raiseDbError(stockResult.error);
 
   return c.json({
-    posko,
+    // `location` bertipe geography, jadi lat/lng diturunkan di sini. Klien
+    // tidak bisa membaca WKB, dan peta butuh dua angka.
+    posko: {
+      ...posko,
+      lat: publicRow?.lat ?? null,
+      lng: publicRow?.lng ?? null,
+    },
     needs: needsResult.data ?? [],
     stock: stockResult.data ?? [],
     canManage: allowed,

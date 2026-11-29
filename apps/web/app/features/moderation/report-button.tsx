@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useT } from "~/i18n";
 import { apiFetch } from "~/shared/api/client";
+import { useSignInGate } from "~/shared/ui/sign-in-gate";
 import { useToast } from "~/shared/ui/toast";
 
 const REASONS = [
@@ -28,6 +29,7 @@ export function ReportContentButton({
 }) {
   const { t } = useT();
   const toast = useToast();
+  const gate = useSignInGate();
 
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<(typeof REASONS)[number][0]>("hoax");
@@ -49,27 +51,36 @@ export function ReportContentButton({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
+  /*
+   * Tombol selalu tampil, termasuk untuk tamu. Menyembunyikannya membuat
+   * pengunjung tidak tahu bahwa laporan konten itu ada; memunculkan toast di
+   * sudut layar membuat mereka tidak tahu harus berbuat apa. Dialog gerbang
+   * masuk menyebut alasannya dan menawarkan jalan keluar.
+   */
   if (!token) {
     return (
-      <button
-        type="button"
-        onClick={() => toast.push(t("report.signIn"), "info")}
-        className="flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line-strong text-[13px] font-semibold text-muted transition-colors hover:border-danger/50 hover:bg-danger-soft hover:text-danger"
-      >
-        <svg
-          aria-hidden
-          viewBox="0 0 24 24"
-          className="h-4 w-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      <>
+        <button
+          type="button"
+          onClick={() => gate.require(null, t("gate.report"))}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line-strong text-[13px] font-semibold text-muted transition-colors hover:border-danger/50 hover:bg-danger-soft hover:text-danger"
         >
-          <path d="M5 21V4M5 4h9l-1.5 4H19l-1.5 4H5" />
-        </svg>
-        {t("report.title")}
-      </button>
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5 21V4M5 4h9l-1.5 4H19l-1.5 4H5" />
+          </svg>
+          {t("report.title")}
+        </button>
+        {gate.dialog}
+      </>
     );
   }
 

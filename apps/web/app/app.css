@@ -357,16 +357,23 @@ html.lite .glass-strong {
   -webkit-backdrop-filter: none;
 }
 
-/* Sorot tipis di tepi atas kaca, seperti pantulan cahaya. */
+/*
+ * Sorot tipis di tepi atas kaca, seperti pantulan cahaya.
+ *
+ * Tanpa `overflow: hidden`: elemen kaca dipakai sebagai wadah dropdown, dan
+ * memotong isi di sini membuat menu preferensi tidak terlihat sama sekali
+ * (hanya 2 px yang lolos). Sudut sorot mengikuti radius wadah lewat
+ * `border-radius: inherit`.
+ */
 .glass-sheen {
   position: relative;
-  overflow: hidden;
 }
 
 .glass-sheen::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
+  border-radius: inherit;
   height: 1px;
   background: linear-gradient(
     90deg,

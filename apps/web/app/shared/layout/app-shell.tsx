@@ -21,15 +21,12 @@ import { Navbar } from "./navbar";
 export function AppShell({
   children,
   fullBleed = false,
-  navbar = "global",
+  back = false,
 }: {
   children: React.ReactNode;
   fullBleed?: boolean;
-  /**
-   * `none` untuk halaman yang membawa navigasinya sendiri — halaman detail
-   * memakai satu tombol kembali alih-alih enam tautan bagian landing.
-   */
-  navbar?: "global" | "none";
+  /** Tampilkan tombol kembali di navbar. Dipakai semua halaman detail. */
+  back?: boolean;
 }) {
   const { t } = useT();
   const { session } = useAuthState();
@@ -63,7 +60,7 @@ export function AppShell({
           {t("landing.skipToContent")}
         </a>
 
-        {navbar === "global" ? <Navbar signedIn={Boolean(session)} /> : null}
+        <Navbar signedIn={Boolean(session)} back={back} />
 
         <OfflineIndicator
           pending={offline.pending}

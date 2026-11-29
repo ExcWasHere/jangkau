@@ -81,7 +81,13 @@ export function AllReportsSection({
       <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-16 lg:px-8 lg:py-24">
         <SectionHeading title={t("landing.allTitle")} />
 
-        <div className="sticky top-14 z-[var(--z-chips)] -mx-4 mb-6 bg-canvas/95 px-4 py-2 lg:top-16 lg:mx-0 lg:px-0">
+        {/*
+          `top` harus di bawah navbar yang `fixed`: 12 px padding + 56 px tinggi
+          di ponsel, 16 px + 64 px di layar besar. Versi sebelumnya memakai
+          `top-14`, sehingga chip duduk persis di belakang navbar dan terlihat
+          bergerak bersama saat menggulir.
+        */}
+        <div className="sticky top-[4.75rem] z-[var(--z-chips)] -mx-4 mb-6 bg-canvas/92 px-4 py-2 backdrop-blur-sm sm:top-[5.5rem] lg:mx-0 lg:px-0">
           <div className="no-scrollbar flex gap-2 overflow-x-auto" role="radiogroup" aria-label={t("landing.allSectionLabel")}>
             {SECTIONS.map((item) => (
               <Link
