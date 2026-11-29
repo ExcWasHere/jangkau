@@ -87,6 +87,9 @@ export const id = {
     homeTitle: "Bantuan yang sampai ke lokasi yang tepat.",
     homeIntro:
       "Warga melaporkan bencana di sekitarnya. Laporan yang sama digabung menjadi satu berita, lalu didukung bersama. Begitu ada penanggung jawab terverifikasi, kebutuhan posko dan penggunaan dana terbuka untuk publik.",
+    donorLabel: "{count} donatur",
+    needsProgressLabel: "Kebutuhan posko terpenuhi",
+    needsFulfilled: "{pct}% kebutuhan posko terpenuhi",
     loadMore: "Muat lebih banyak",
   },
 
@@ -379,7 +382,6 @@ export const id = {
     donorNamePlaceholder: "Nama yang tampil di halaman berita",
     anonymous: "Sembunyikan nama saya",
     guestEmail: "Email (opsional)",
-    guestEmailHint: "Dipakai untuk mengaitkan donasi ke akunmu nanti.",
     submit: "Lanjut ke pembayaran",
     creating: "Menyiapkan QRIS…",
     payTitle: "Pindai QRIS",

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/pencairan";
 
 import { useSession } from "~/features/auth/session";
-import { formatRupiah } from "~/features/feed/api";
+import { formatRupiah } from "~/shared/lib/format";
 import {
   fetchAssignmentSummary,
   fetchDisbursement,

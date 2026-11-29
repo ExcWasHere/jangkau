@@ -3,13 +3,15 @@ import { data, Link, useLoaderData, useNavigate, useSearchParams } from "react-r
 import type { Route } from "./+types/donasi-baru";
 
 import { useAuthState } from "~/features/auth/session";
-import { formatRupiah, type EventDetail } from "~/features/feed/api";
+import { type EventDetail } from "~/features/feed/api";
+import { formatRupiah } from "~/shared/lib/format";
 import { createDonation } from "~/features/donate/api";
 import { translatorFromMatches, useT } from "~/i18n";
 import { INTL_LOCALE } from "~/i18n/config";
 import { ApiError } from "~/shared/api/client";
 import { useInView } from "~/shared/hooks/use-in-view";
 import { AppShell } from "~/shared/layout/app-shell";
+import { CurrencyField, TextField } from "~/shared/ui/field";
 import { formatNumber } from "~/shared/lib/format";
 import { Badge } from "~/shared/ui/badge";
 
@@ -186,26 +188,14 @@ export default function NewDonationPage() {
 
             {/* -------------------------------------------------------- nominal */}
             <div className="reveal flex flex-col gap-3" data-in={inView} style={{ "--i": 2 } as React.CSSProperties}>
-              <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink">
-                {t("donate.amount")}
-                <span className="relative">
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[15px] font-semibold text-subtle"
-                  >
-                    Rp
-                  </span>
-                  <input
-                    type="number"
-                    min={1000}
-                    step={1000}
-                    required
-                    value={amount}
-                    onChange={(event) => setAmount(Number(event.target.value))}
-                    className="h-14 w-full rounded-[var(--radius-md)] border border-line bg-surface-2 pl-11 pr-4 text-[20px] font-semibold tabular-nums text-ink outline-none transition-colors focus:border-brand"
-                  />
-                </span>
-              </label>
+              <CurrencyField
+                label={t("donate.amount")}
+                hint={t("donate.amountHint")}
+                locale={intl}
+                value={amount}
+                onValueChange={setAmount}
+                required
+              />
 
               <div className="flex flex-wrap gap-2">
                 {PRESETS.map((preset) => (
@@ -224,21 +214,17 @@ export default function NewDonationPage() {
                   </button>
                 ))}
               </div>
-              <span className="text-[12px] text-subtle">{t("donate.amountHint")}</span>
             </div>
 
             {/* --------------------------------------------------------- donatur */}
             <div className="reveal flex flex-col gap-4" data-in={inView} style={{ "--i": 3 } as React.CSSProperties}>
-              <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink">
-                {t("donate.donorName")}
-                <input
-                  value={donorName}
-                  onChange={(event) => setDonorName(event.target.value)}
-                  placeholder={t("donate.donorNamePlaceholder")}
-                  disabled={anonymous}
-                  className="h-11 rounded-[var(--radius-md)] border border-line bg-surface-2 px-3 text-[14px] font-normal text-ink outline-none transition-colors focus:border-brand disabled:opacity-50"
-                />
-              </label>
+              <TextField
+                label={t("donate.donorName")}
+                placeholder={t("donate.donorNamePlaceholder")}
+                value={donorName}
+                onChange={(event) => setDonorName(event.target.value)}
+                disabled={anonymous}
+              />
 
               <label className="flex items-center gap-2.5 text-[13px] text-muted">
                 <input
@@ -251,16 +237,12 @@ export default function NewDonationPage() {
               </label>
 
               {ready && !token ? (
-                <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink">
-                  {t("donate.guestEmail")}
-                  <input
-                    type="email"
-                    value={guestEmail}
-                    onChange={(event) => setGuestEmail(event.target.value)}
-                    className="h-11 rounded-[var(--radius-md)] border border-line bg-surface-2 px-3 text-[14px] font-normal text-ink outline-none transition-colors focus:border-brand"
-                  />
-                  <span className="text-[12px] font-normal text-subtle">{t("donate.guestEmailHint")}</span>
-                </label>
+                <TextField
+                  label={t("donate.guestEmail")}
+                  type="email"
+                  value={guestEmail}
+                  onChange={(event) => setGuestEmail(event.target.value)}
+                />
               ) : null}
             </div>
 

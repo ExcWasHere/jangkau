@@ -9,6 +9,7 @@ import { useRedirectIfAuthenticated } from "~/features/auth/session";
 import { getSupabaseBrowserClient } from "~/shared/lib/supabase";
 import { BackButton } from "~/features/auth/intro";
 import { translatorFromMatches, useT } from "~/i18n";
+import { TextField } from "~/shared/ui/field";
 import { Wordmark } from "~/shared/ui/wordmark";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -220,38 +221,59 @@ export default function Register() {
             )}
 
             <form onSubmit={onSubmit} className="flex flex-col gap-4">
-              {[
-                { key: "fullName", label: t("auth.fullName"), type: "text", auto: "name", value: fullName, set: setFullName, extra: { minLength: 3 } },
-                { key: "email", label: t("auth.email"), type: "email", auto: "email", value: email, set: setEmail, extra: {} },
-                { key: "phone", label: t("auth.phone"), type: "tel", auto: "tel", value: phone, set: setPhone, extra: { inputMode: "tel" as const, placeholder: t("auth.phonePlaceholder") } },
-              ].map((field) => (
-                <label key={field.key} className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink">
-                  {field.label}
-                  <input
-                    type={field.type}
-                    autoComplete={field.auto}
-                    required={field.key !== "phone"}
-                    value={field.value}
-                    onChange={(event) => field.set(event.target.value)}
-                    className="h-11 rounded-[var(--radius-md)] border border-line bg-surface-2 px-3 text-[15px] font-normal text-ink outline-none focus:border-brand"
-                    {...field.extra}
-                  />
-                </label>
+              {(
+                [
+                  {
+                    key: "fullName",
+                    label: t("auth.fullName"),
+                    type: "text",
+                    auto: "name",
+                    value: fullName,
+                    set: setFullName,
+                    extra: { minLength: 3 },
+                  },
+                  {
+                    key: "email",
+                    label: t("auth.email"),
+                    type: "email",
+                    auto: "email",
+                    value: email,
+                    set: setEmail,
+                    extra: {},
+                  },
+                  {
+                    key: "phone",
+                    label: t("auth.phone"),
+                    type: "tel",
+                    auto: "tel",
+                    value: phone,
+                    set: setPhone,
+                    extra: { inputMode: "tel" as const, placeholder: t("auth.phonePlaceholder") },
+                  },
+                ] as const
+              ).map((field) => (
+                <TextField
+                  key={field.key}
+                  label={field.label}
+                  type={field.type}
+                  autoComplete={field.auto}
+                  required={field.key !== "phone"}
+                  value={field.value}
+                  onChange={(event) => field.set(event.target.value)}
+                  {...field.extra}
+                />
               ))}
 
-              <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink">
-                {t("auth.password")}
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="h-11 rounded-[var(--radius-md)] border border-line bg-surface-2 px-3 text-[15px] font-normal text-ink outline-none focus:border-brand"
-                />
-                <span className="text-[12px] font-normal text-subtle">min 8</span>
-              </label>
+              <TextField
+                label={t("auth.password")}
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                hint="min 8"
+              />
 
               {error && (
                 <p

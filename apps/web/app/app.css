@@ -431,3 +431,64 @@ html.lite .glass-strong {
     transform: none;
   }
 }
+
+/*
+ * Input bersama (§5.4): garis bawah yang tumbuh saat fokus dan berdenyut sekali
+ * setiap ketukan. Itu "efek mengetik" produk ini — satu perilaku yang sama di
+ * semua field, jadi terasa seperti ciri, bukan animasi per halaman.
+ *
+ * Hanya `transform` dan `opacity` yang dianimasikan, sesuai anggaran §3.5.4.
+ */
+input,
+textarea,
+select {
+  caret-color: var(--color-brand);
+}
+
+input::placeholder,
+textarea::placeholder {
+  transition: opacity var(--t-base) var(--ease);
+}
+
+input:focus::placeholder,
+textarea:focus::placeholder {
+  opacity: 0.45;
+}
+
+.field-shell {
+  position: relative;
+}
+
+.field-shell::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-brand);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform 260ms var(--ease),
+    opacity 220ms var(--ease);
+  pointer-events: none;
+}
+
+.field-shell:focus-within::after {
+  transform: scaleX(1);
+}
+
+/* Denyut ketukan: garis yang sudah tumbuh meredup lalu kembali. */
+.field-shell[data-typing="true"]::after {
+  opacity: 0.45;
+}
+
+.field-shell[data-invalid="true"]::after {
+  background: var(--color-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-shell::after {
+    transition: none;
+  }
+}

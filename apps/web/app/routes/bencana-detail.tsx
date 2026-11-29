@@ -11,6 +11,7 @@ import { LocationMap } from "~/features/event/location-map";
 import { ReportContentButton } from "~/features/moderation/report-button";
 import { translatorFromMatches, useT } from "~/i18n";
 import { INTL_LOCALE } from "~/i18n/config";
+import { localizeEvent, translateRegionName } from "~/i18n/event-copy";
 import { AppShell } from "~/shared/layout/app-shell";
 import { ApiError, apiFetch } from "~/shared/api/client";
 import { useInView } from "~/shared/hooks/use-in-view";
@@ -100,7 +101,10 @@ export default function EventDetailPage() {
     setLike({ count: fresh.event.likeCount, mine: fresh.likedByMe });
   }
 
-  const region = formatRegion(event.region, t("common.locationUnknown"));
+  const copy = localizeEvent(event, intl);
+  const region = formatRegion(event.region, t("common.locationUnknown"), (name) =>
+    translateRegionName(name, intl),
+  );
 
   // Loader berjalan tanpa token, jadi status dukungan pemilik sesi diambil
   // sekali di klien setelah hidrasi.
@@ -153,7 +157,7 @@ export default function EventDetailPage() {
             {event.coverUrl ? (
               <img
                 src={event.coverUrl}
-                alt={t("feed.photoAlt", { title: event.title })}
+                alt={t("feed.photoAlt", { title: copy.title })}
                 className="h-full w-full object-cover"
                 fetchPriority="high"
               />
@@ -191,7 +195,7 @@ export default function EventDetailPage() {
             </div>
 
             <h1 className="mt-3 max-w-[24ch] text-[clamp(2rem,1.3rem+3.2vw,3.5rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink">
-              {event.title}
+              {copy.title}
             </h1>
 
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-muted">
@@ -216,9 +220,9 @@ export default function EventDetailPage() {
         {/* ------------------------------------------------------- isi + sisi */}
         <div className="mx-auto mt-10 grid w-full max-w-[var(--w-content)] gap-10 px-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14 lg:px-8">
           <div ref={contentRef} className="flex min-w-0 flex-col gap-10">
-            {event.summary ? (
+            {copy.summary ? (
               <p className="reveal max-w-[68ch] text-[16px] leading-relaxed text-ink/90" data-in={inView}>
-                {event.summary}
+                {copy.summary}
               </p>
             ) : null}
 
@@ -425,7 +429,7 @@ export default function EventDetailPage() {
             <LocationMap
               lat={event.location.lat}
               lng={event.location.lng}
-              label={event.title}
+              label={copy.title}
               zoom={13}
               className="h-[220px] w-full"
             />

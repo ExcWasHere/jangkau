@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useT } from "~/i18n";
-import { formatRupiah } from "~/features/feed/api";
+import { formatRupiah } from "~/shared/lib/format";
 import type { Disbursement, Expense } from "./api";
 import { DECISION_KEY, DISBURSEMENT_STATUS_KEY, confirmExpense } from "./api";
 import type { DictKey } from "~/i18n";

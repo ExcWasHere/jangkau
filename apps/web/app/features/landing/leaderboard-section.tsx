@@ -4,6 +4,8 @@ import { useT } from "~/i18n";
 import { useCountUp } from "~/shared/hooks/use-count-up";
 import { useInView } from "~/shared/hooks/use-in-view";
 import { useLiteMode, useReducedMotion } from "~/shared/hooks/use-lite-mode";
+import { translateRegionName } from "~/i18n/event-copy";
+import { localizeEvent } from "~/i18n/event-copy";
 import { formatNumber, formatRegion } from "~/shared/lib/format";
 import { Megamendung } from "~/shared/ui/megamendung";
 import { SectionAction } from "./section-action";
@@ -146,9 +148,13 @@ export function LeaderboardSection({
                         {item.rank}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-semibold text-ink">{item.title}</span>
+                        <span className="block truncate text-[14px] font-semibold text-ink">
+                          {localizeEvent({ id: item.id, title: item.title, summary: null }, locale).title}
+                        </span>
                         <span className="block text-[12px] text-muted">
-                          {formatRegion(item.region, t("common.locationUnknown"))}
+                          {formatRegion(item.region, t("common.locationUnknown"), (name) =>
+                            translateRegionName(name, locale),
+                          )}
                         </span>
                       </span>
                       <span className="shrink-0 text-[13px] tabular-nums text-muted">

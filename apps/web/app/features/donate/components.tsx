@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { useT } from "~/i18n";
-import { formatRupiah } from "~/features/feed/api";
+import { formatRupiah } from "~/shared/lib/format";
 import type { Donation } from "./api";
 import { remainingTime, simulatePaid } from "./api";
 

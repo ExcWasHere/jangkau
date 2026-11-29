@@ -29,6 +29,7 @@ import { isDuplicateRejection, isNetworkFailure, submitPost } from "~/features/o
 import { translatorFromMatches, useT, type DictKey } from "~/i18n";
 import { ApiError } from "~/shared/api/client";
 import { AppShell } from "~/shared/layout/app-shell";
+import { TextAreaField, TextField } from "~/shared/ui/field";
 import { useToast } from "~/shared/ui/toast";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -298,32 +299,25 @@ export default function UploadPage() {
           onManual={() => setPickerOpen(true)}
         />
 
-        <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
-          {t("upload.bodyLabel")}
-          <textarea
-            required
-            minLength={10}
-            maxLength={2000}
-            rows={5}
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder={t("upload.bodyPlaceholder")}
-            className="rounded-lg border border-line bg-surface px-3 py-2 text-[14px] font-normal"
-          />
-          <span className="text-[12px] font-normal text-muted">{body.length}/2000</span>
-        </label>
+        <TextAreaField
+          label={t("upload.bodyLabel")}
+          required
+          minLength={10}
+          maxLength={2000}
+          rows={5}
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          placeholder={t("upload.bodyPlaceholder")}
+          hint={`${body.length}/2000`}
+        />
 
-        <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
-          {t("upload.placeLabel")}
-          <input
-            type="text"
-            maxLength={120}
-            value={placeLabel}
-            onChange={(event) => setPlaceLabel(event.target.value)}
-            placeholder={t("upload.placePlaceholder")}
-            className="rounded-lg border border-line bg-surface px-3 py-2 text-[14px] font-normal"
-          />
-        </label>
+        <TextField
+          label={t("upload.placeLabel")}
+          maxLength={120}
+          value={placeLabel}
+          onChange={(event) => setPlaceLabel(event.target.value)}
+          placeholder={t("upload.placePlaceholder")}
+        />
 
         <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
           {t("upload.photosLabel")}
