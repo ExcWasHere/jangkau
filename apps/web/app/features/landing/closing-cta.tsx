@@ -26,14 +26,21 @@ export function ClosingCta() {
           <p className="mx-auto mt-3 max-w-[46ch] text-[15px] leading-relaxed text-muted">
             {t("landing.ctaSub")}
           </p>
-          <div className="mt-7 flex justify-center">
-            <ButtonLink to="/masuk" size="lg">
+          <div className="mt-8 flex justify-center">
+            <ButtonLink to="/masuk" size="lg" className="group">
               {t("landing.heroCta")}
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className="h-4 w-4 transition-transform duration-[var(--t-fast)] group-hover:translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M5 12h13M13 6l6 6-6 6" />
+              </svg>
             </ButtonLink>
           </div>
-          <p className="mx-auto mt-8 max-w-[56ch] text-[12px] leading-relaxed text-subtle">
-            {t("landing.ctaNote")}
-          </p>
         </Megamendung>
       </div>
     </section>

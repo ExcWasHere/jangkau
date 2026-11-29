@@ -1,6 +1,6 @@
 import type { Route } from "./+types/home";
 
-import { fetchFeed, fetchLeaderboard, fetchPantau, type FeedItem } from "~/features/feed/api";
+import { fetchFeed, fetchLeaderboard, fetchPantau } from "~/features/feed/api";
 import { AllReportsSection } from "~/features/landing/all-reports";
 import { ClosingCta } from "~/features/landing/closing-cta";
 import { FeaturesSection } from "~/features/landing/features";
@@ -15,6 +15,7 @@ import { INTL_LOCALE } from "~/i18n/config";
 import { translatorFromMatches, useT } from "~/i18n";
 import { AppShell } from "~/shared/layout/app-shell";
 import { ButtonLink } from "~/shared/ui/button";
+import { Megamendung } from "~/shared/ui/megamendung";
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = translatorFromMatches(matches);
@@ -30,14 +31,12 @@ export function meta({ matches }: Route.MetaArgs) {
  * Semua data diambil paralel dalam satu panggilan supaya LCP tidak menunggu
  * tiga permintaan berurutan (§10.3). Halaman pertama bagian G ikut di sini;
  * sisanya dimuat kursor saat pengguna menggulir.
- *
- * Filter bagian dibaca dari query string, jadi tautan `?section=leaderboard#semua`
- * bisa dibagikan dan tetap benar setelah muat ulang.
  */
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const requested = url.searchParams.get("section");
-  const section = requested === "leaderboard" || requested === "pantau" || requested === "terbaru" ? requested : "all";
+  const section =
+    requested === "leaderboard" || requested === "pantau" || requested === "terbaru" ? requested : "all";
 
   const [feed, board, monitor] = await Promise.all([
     fetchFeed({ section, limit: 12 }),
@@ -51,9 +50,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     nextCursor: feed.nextCursor,
     leaderboard: board.items,
     pantau: monitor.items,
-    // Keduanya sama-sama membaca setting yang sama; pakai yang sudah ada.
     thresholdLikes: board.thresholdLikes,
-    stream: feed.items.slice(0, 3) as FeedItem[],
   };
 }
 
@@ -62,50 +59,56 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const { me } = useMe();
   const { session } = useAuthState();
   const intl = INTL_LOCALE[locale];
-  const { section, feed, nextCursor, leaderboard, pantau, thresholdLikes, stream } = loaderData;
+  const { section, feed, nextCursor, leaderboard, pantau, thresholdLikes } = loaderData;
 
   return (
     <AppShell fullBleed>
-      <Hero items={stream} locale={intl} />
+      <Hero />
 
       {/*
-        Pengguna yang sudah login tidak perlu diyakinkan lagi: B, C, dan D
-        dilipat menjadi satu pita sambutan setinggi 96 px, lalu langsung ke
-        data yang mereka buka halaman ini untuk melihat.
+        Motif megamendung membungkus seluruh isi landing (revisi #9), bukan
+        hanya beberapa section: satu lapisan di belakang konten, opacity rendah,
+        tanpa gerak. Area form, tabel, dan paragraf panjang tetap dilarang.
       */}
-      {session ? (
-        <section className="border-y border-line bg-surface">
-          <div className="mx-auto flex min-h-24 w-full max-w-[var(--w-content)] flex-wrap items-center gap-4 px-4 py-4 lg:px-8">
-            <p className="text-[16px] font-semibold text-ink">
-              {t("landing.welcomeBack", { name: me?.displayName ?? t("nav.account") })}
-            </p>
-            <div className="ml-auto flex items-center gap-3">
-              <ButtonLink to="/unggah" size="md">
-                {t("nav.upload")}
-              </ButtonLink>
-              <ButtonLink to="/cari" variant="secondary" size="md">
-                {t("landing.allTitle")}
-              </ButtonLink>
+      <Megamendung opacity={0.05} size={320} className="relative">
+        {/*
+          Pengguna yang sudah login tidak perlu diyakinkan lagi: B, C, dan D
+          dilipat menjadi satu pita sambutan, lalu langsung ke data.
+        */}
+        {session ? (
+          <section className="border-y border-line bg-surface/60">
+            <div className="mx-auto flex min-h-24 w-full max-w-[var(--w-content)] flex-wrap items-center gap-4 px-4 py-4 lg:px-8">
+              <p className="text-[16px] font-semibold text-ink">
+                {t("landing.welcomeBack", { name: me?.displayName ?? t("nav.account") })}
+              </p>
+              <div className="ml-auto flex items-center gap-3">
+                <ButtonLink to="/unggah" size="md">
+                  {t("nav.upload")}
+                </ButtonLink>
+                <ButtonLink to="/cari" variant="secondary" size="md">
+                  {t("landing.allTitle")}
+                </ButtonLink>
+              </div>
             </div>
-          </div>
-        </section>
-      ) : (
-        <>
-          <WhySection />
-          <FeaturesSection thresholdLikes={thresholdLikes} />
-          <HowItWorksSection />
-        </>
-      )}
-      <LeaderboardSection items={leaderboard} thresholdLikes={thresholdLikes} locale={intl} />
-      <MonitorSection items={pantau} locale={intl} />
-      <AllReportsSection
-        initialItems={feed}
-        initialCursor={nextCursor}
-        section={section}
-        thresholdLikes={thresholdLikes}
-        locale={intl}
-      />
-      <ClosingCta />
+          </section>
+        ) : (
+          <>
+            <WhySection />
+            <FeaturesSection thresholdLikes={thresholdLikes} />
+            <HowItWorksSection thresholdLikes={thresholdLikes} />
+          </>
+        )}
+
+        <LeaderboardSection items={leaderboard} thresholdLikes={thresholdLikes} locale={intl} />
+        <MonitorSection items={pantau} locale={intl} />
+        <AllReportsSection
+          initialItems={feed}
+          initialCursor={nextCursor}
+          section={section}
+          locale={intl}
+        />
+        <ClosingCta />
+      </Megamendung>
     </AppShell>
   );
 }

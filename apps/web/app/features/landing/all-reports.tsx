@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { fetchFeed, type FeedItem } from "~/features/feed/api";
 import { EventCard } from "~/features/feed/cards";
 import { useT } from "~/i18n";
+import { SectionAction } from "./section-action";
 import { useInView } from "~/shared/hooks/use-in-view";
 import { Chip } from "~/shared/ui/badge";
 import { EventGridSkeleton } from "~/shared/ui/skeleton";
@@ -11,7 +12,7 @@ import { SectionHeading } from "./why";
 
 const SECTIONS = [
   { value: "all", key: "landing.allFilterAll" },
-  { value: "terbaru", key: "landing.navAll" },
+  { value: "terbaru", key: "landing.badgeTerbaru" },
   { value: "leaderboard", key: "landing.navBoard" },
   { value: "pantau", key: "landing.navMonitor" },
 ] as const;
@@ -28,13 +29,11 @@ export function AllReportsSection({
   initialItems,
   initialCursor,
   section,
-  thresholdLikes,
   locale = "id-ID",
 }: {
   initialItems: FeedItem[];
   initialCursor: string | null;
   section: string;
-  thresholdLikes: number;
   locale?: string;
 }) {
   const { t } = useT();
@@ -42,7 +41,6 @@ export function AllReportsSection({
   const [cursor, setCursor] = useState(initialCursor);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [showTop, setShowTop] = useState(false);
   const sentinel = useRef<HTMLDivElement | null>(null);
   const { ref: inViewRef, inView } = useInView<HTMLDivElement>();
 
@@ -78,18 +76,18 @@ export function AllReportsSection({
     if (inView && cursor && !loading) void loadMore();
   }, [inView, cursor, loading, loadMore]);
 
-  useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 1200);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   return (
     <section id="semua" className="border-t border-line">
       <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-16 lg:px-8 lg:py-24">
         <SectionHeading title={t("landing.allTitle")} />
 
-        <div className="sticky top-14 z-[var(--z-chips)] -mx-4 mb-6 bg-canvas/95 px-4 py-2 lg:top-16 lg:mx-0 lg:px-0">
+        {/*
+          `top` harus di bawah navbar yang `fixed`: 12 px padding + 56 px tinggi
+          di ponsel, 16 px + 64 px di layar besar. Versi sebelumnya memakai
+          `top-14`, sehingga chip duduk persis di belakang navbar dan terlihat
+          bergerak bersama saat menggulir.
+        */}
+        <div className="sticky top-[4.75rem] z-[var(--z-chips)] -mx-4 mb-6 bg-canvas/92 px-4 py-2 backdrop-blur-sm sm:top-[5.5rem] lg:mx-0 lg:px-0">
           <div className="no-scrollbar flex gap-2 overflow-x-auto" role="radiogroup" aria-label={t("landing.allSectionLabel")}>
             {SECTIONS.map((item) => (
               <Link
@@ -160,30 +158,11 @@ export function AllReportsSection({
           {loading ? t("landing.allLoading") : ""}
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-          <Link
-            to={`/cari?section=${section}`}
-            className="text-[14px] font-semibold text-muted underline-offset-4 hover:text-ink hover:underline"
-          >
-            {t("landing.allFullPage")}
-          </Link>
-          <span className="text-[12px] text-subtle">
-            {thresholdLikes} {t("feed.supportLabel")}
-          </span>
+        <div className="mt-10 flex justify-center">
+          <SectionAction to={`/cari?section=${section}`}>{t("landing.allFullPage")}</SectionAction>
         </div>
       </div>
 
-      {showTop && (
-        <a
-          href="#atas"
-          className="fixed bottom-20 right-4 z-[var(--z-chips)] flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-surface text-ink shadow-[var(--shadow-pop)] lg:bottom-6"
-          aria-label={t("landing.allBackToTop")}
-        >
-          <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M12 19V5M6 11l6-6 6 6" />
-          </svg>
-        </a>
-      )}
     </section>
   );
 }

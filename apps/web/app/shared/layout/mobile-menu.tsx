@@ -24,11 +24,16 @@ export function MobileMenu({
   onClose,
   links,
   signedIn,
+  back = false,
+  onBack,
 }: {
   open: boolean;
   onClose: () => void;
   links: MenuLink[];
   signedIn: boolean;
+  /** Halaman detail: tampilkan tombol kembali di samping wordmark. */
+  back?: boolean;
+  onBack?: () => void;
 }) {
   const { t } = useT();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -83,8 +88,25 @@ export function MobileMenu({
     >
       <Megamendung opacity={0.06} size={260} className="flex h-full flex-col bg-canvas">
         <div ref={panelRef} className="flex h-full flex-col">
-          <div className="flex h-14 items-center justify-between px-4">
-            <span className="text-[20px] font-extrabold tracking-[-0.03em]">JANGKAU</span>
+          <div className="flex h-14 items-center justify-between gap-2 px-4">
+            <div className="flex items-center gap-1">
+              {back && onBack ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onBack();
+                  }}
+                  aria-label={t("detail.back")}
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-surface-2"
+                >
+                  <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M19 12H6M12 18l-6-6 6-6" />
+                  </svg>
+                </button>
+              ) : null}
+              <span className="text-[20px] font-extrabold tracking-[-0.03em]">JANGKAU</span>
+            </div>
             <button
               ref={closeRef}
               type="button"

@@ -4,22 +4,21 @@ import { Badge } from "~/shared/ui/badge";
 import { SectionHeading } from "./why";
 
 /**
- * C. Fitur (design.md §4.3.C) — bento, bukan grid seragam.
+ * C. Fitur (design.md §4.3.C, revisi).
  *
- * Enam kartu dengan ukuran berbeda supaya fitur utama terbaca lebih dulu.
- * Lencana **Simulasi** dan **Segera** wajib tampil selama fiturnya belum nyata;
- * aturan lomba melarang fitur rencana tampil seolah sudah selesai.
+ * Versi kotak-bento diganti daftar editorial: satu kolom judul yang menempel,
+ * satu kolom daftar dengan garis rambut. Cara ini dipakai halaman produk
+ * perusahaan besar karena memindai enam fitur jauh lebih cepat daripada enam
+ * kotak bersaing — dan tanpa kotak, tidak ada yang terasa seperti dasbor.
  *
- * Catatan: "Lapor tanpa sinyal" sudah berjalan (antrean IndexedDB), jadi kartu
- * itu tidak memakai lencana Segera — berbeda dari draf dokumen, dan sengaja.
+ * Lencana **Simulasi** tetap wajib pada fitur uang yang belum nyata. Fitur
+ * "Lapor tanpa sinyal" tidak memakai lencana Segera karena sudah berjalan.
  */
 const LAYOUT = [
-  "sm:col-span-2 lg:col-span-3 lg:row-span-2",
-  "lg:col-span-2",
-  "lg:col-span-2",
-  "sm:col-span-2 lg:col-span-2",
-  "lg:col-span-2",
-  "lg:col-span-2",
+  { span: "lg:col-span-7", icon: "M4 6h7v12H4zM13 6h7v7h-7z" },
+  { span: "lg:col-span-5", icon: "M4 19V9M10 19V5M16 19v-7M22 19H2" },
+  { span: "lg:col-span-5", icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-6 8-6s8 2 8 6" },
+  { span: "lg:col-span-7", icon: "M3 6h18v12H3zM3 10h18M7 15h4" },
 ] as const;
 
 export function FeaturesSection({ thresholdLikes }: { thresholdLikes: number }) {
@@ -30,73 +29,83 @@ export function FeaturesSection({ thresholdLikes }: { thresholdLikes: number }) 
     {
       title: t("landing.feature1Title"),
       body: t("landing.feature1Body"),
-      badge: null,
-      icon: "M4 6h7v12H4zM13 6h7v7h-7z",
+      badge: null as string | null,
     },
     {
       title: t("landing.feature2Title"),
       body: t("landing.feature2Body", { n: thresholdLikes }),
       badge: null,
-      icon: "M4 19V9M10 19V5M16 19v-7M22 19H2",
     },
-    {
-      title: t("landing.feature3Title"),
-      body: t("landing.feature3Body"),
-      badge: null,
-      icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-6 8-6s8 2 8 6",
-    },
+    { title: t("landing.feature3Title"), body: t("landing.feature3Body"), badge: null },
     {
       title: t("landing.feature4Title"),
       body: t("landing.feature4Body"),
       badge: t("landing.badgeSimulated"),
-      icon: "M3 6h18v12H3zM3 10h18M7 15h4",
     },
     {
       title: t("landing.feature5Title"),
       body: t("landing.feature5Body"),
       badge: t("landing.badgeSimulated"),
-      icon: "M4 7h6v6H4zM14 11h6v6h-6zM10 10h4v4",
     },
-    {
-      title: t("landing.feature6Title"),
-      body: t("landing.feature6Body"),
-      badge: null,
-      icon: "M5 12a7 7 0 0114 0M8.5 15a3.5 3.5 0 017 0M12 19h.01",
-    },
+    { title: t("landing.feature6Title"), body: t("landing.feature6Body"), badge: null },
   ];
 
   return (
-    <section id="fitur" className="border-t border-line">
-      <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-16 lg:px-8 lg:py-24">
-        <SectionHeading title={t("landing.featuresTitle")} />
+    <section id="fitur" className="relative">
+      <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-20 lg:px-8 lg:py-28">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-20">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <SectionHeading title={t("landing.featuresTitle")} />
+            <p className="max-w-[34ch] text-[14px] leading-relaxed text-muted">
+              {t("landing.featureNote")}
+            </p>
+          </div>
 
-        <div ref={ref} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          {features.map((feature, index) => (
-            <article
-              key={feature.title}
-              className={`reveal flex flex-col rounded-[var(--radius-lg)] border border-line bg-surface p-5 transition-colors hover:border-line-strong ${LAYOUT[index]}`}
-              data-in={inView}
-              style={{ "--i": index } as React.CSSProperties}
-            >
-              <div className="mb-3 flex items-start justify-between gap-2">
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  className="h-6 w-6 text-brand-text"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+          <div ref={ref} className="flex flex-col">
+            {features.map((feature, index) => {
+              const icon = LAYOUT[index % LAYOUT.length];
+              return (
+                <article
+                  key={feature.title}
+                  className="reveal group relative flex gap-5 border-t border-line py-6 transition-colors last:border-b hover:border-line-strong lg:gap-7 lg:py-7"
+                  data-in={inView}
+                  style={{ "--i": index } as React.CSSProperties}
                 >
-                  <path d={feature.icon} />
-                </svg>
-                {feature.badge && <Badge tone="simulated">{feature.badge}</Badge>}
-              </div>
-              <h3 className="text-[16px] font-semibold leading-snug text-ink">{feature.title}</h3>
-              <p className="mt-2 text-[14px] leading-relaxed text-muted">{feature.body}</p>
-            </article>
-          ))}
+                  {/* Garis aksen yang tumbuh saat hover: penanda, bukan hiasan. */}
+                  <span
+                    aria-hidden
+                    className="absolute left-0 top-0 h-px w-full origin-left scale-x-0 bg-brand transition-transform duration-500 group-hover:scale-x-100"
+                  />
+                  <span className="w-8 shrink-0 pt-0.5 text-[13px] font-bold tabular-nums text-subtle">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <svg
+                        aria-hidden
+                        viewBox="0 0 24 24"
+                        className="h-5 w-5 text-brand-text"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d={icon.icon} />
+                      </svg>
+                      <h3 className="text-[17px] font-semibold leading-snug text-ink">
+                        {feature.title}
+                      </h3>
+                      {feature.badge && <Badge tone="simulated">{feature.badge}</Badge>}
+                    </div>
+                    <p className="mt-2 max-w-[56ch] text-[14px] leading-relaxed text-muted">
+                      {feature.body}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
-import { Link, data, useLoaderData } from "react-router";
+import { data, useLoaderData } from "react-router";
 import type { Route } from "./+types/bencana-detail";
 
 import type { EventDetail } from "~/features/feed/api";
 import type { RecentDonation } from "~/features/donate/api";
 import { fetchRecentDonations } from "~/features/donate/api";
-import { formatRupiah, relativeTime } from "~/features/feed/api";
 import { useAuthState } from "~/features/auth/session";
 import { ApplyPanel, PoskoEditor } from "~/features/event/apply-panel";
+import { LocationMap } from "~/features/event/location-map";
 import { ReportContentButton } from "~/features/moderation/report-button";
 import { translatorFromMatches, useT } from "~/i18n";
+import { INTL_LOCALE } from "~/i18n/config";
 import { AppShell } from "~/shared/layout/app-shell";
 import { ApiError, apiFetch } from "~/shared/api/client";
+import { useInView } from "~/shared/hooks/use-in-view";
+import { formatNumber, formatRegion, formatRupiah, relativeTime } from "~/shared/lib/format";
+import { Badge } from "~/shared/ui/badge";
+import { useSignInGate } from "~/shared/ui/sign-in-gate";
 import { useToast } from "~/shared/ui/toast";
 
 export function meta({ data, matches }: Route.MetaArgs) {
@@ -40,18 +45,40 @@ const LABEL_KEY = {
   creator: "event.labelCreator",
 } as const;
 
+/** Judul blok konten: satu gaya untuk semua bagian, supaya halaman tidak berisik. */
+function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2
+      id={id}
+      className="scroll-mt-24 text-[20px] font-semibold tracking-[-0.01em] text-ink"
+    >
+      {children}
+    </h2>
+  );
+}
+
+/** Kotak kosong yang mengajak, bukan sekadar bolong. */
+function EmptyNote({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-[var(--radius-lg)] border border-dashed border-line-strong bg-surface/40 px-5 py-6 text-[14px] leading-relaxed text-muted">
+      {children}
+    </p>
+  );
+}
+
 export default function EventDetailPage() {
   const loaded = useLoaderData<typeof loader>();
   const { t, locale } = useT();
+  const intl = INTL_LOCALE[locale];
   const { token, ready } = useAuthState();
   const toast = useToast();
+  const gate = useSignInGate();
 
-  // Detail dimuat ulang setelah aksi yang mengubah data (ajukan PIC, buat
-  // posko), jadi disimpan di state — bukan hanya dari loader.
   const [detail, setDetail] = useState<EventDetail>(loaded.detail);
   const { event } = detail;
   const [like, setLike] = useState({ count: event.likeCount, mine: detail.likedByMe });
   const [recentDonations, setRecentDonations] = useState<RecentDonation[]>([]);
+  const { ref: contentRef, inView } = useInView<HTMLDivElement>({ threshold: 0.05 });
 
   useEffect(() => {
     let active = true;
@@ -73,17 +100,11 @@ export default function EventDetailPage() {
     setLike({ count: fresh.event.likeCount, mine: fresh.likedByMe });
   }
 
-  const region =
-    [event.region.village, event.region.district, event.region.regency, event.region.province]
-      .filter(Boolean)
-      .join(", ") || t("common.locationUnknown");
+  const region = formatRegion(event.region, t("common.locationUnknown"));
 
   // Loader berjalan tanpa token, jadi status dukungan pemilik sesi diambil
-  // sekali di klien setelah hidrasi. Tanpa ini tombol selalu tampak "belum
-  // didukung" walau pengguna sudah mendukung.
+  // sekali di klien setelah hidrasi.
   useEffect(() => {
-    // Tunggu sesi selesai dibaca. Tanpa ini, permintaan pertama berjalan tanpa
-    // token dan hasilnya (viewer kosong) sempat menimpa data yang benar.
     if (!ready || !token) return;
     let active = true;
 
@@ -102,17 +123,13 @@ export default function EventDetailPage() {
   }, [event.id, ready, token]);
 
   async function toggleLike() {
-    if (!token) {
-      toast.push(t("event.signInToSupport"), "info");
-      return;
-    }
+    if (!gate.require(token, t("gate.support"))) return;
 
     try {
       const result = await apiFetch<{ likeCount: number; likedByMe: boolean; likesLocked: boolean }>(
         `/events/${event.id}/like`,
         { method: like.mine ? "DELETE" : "POST", token },
       );
-
       setLike({ count: result.likeCount, mine: result.likedByMe });
     } catch (cause) {
       // Aturan v1.1: dukungan tidak bisa ditarik setelah berita punya
@@ -121,235 +138,371 @@ export default function EventDetailPage() {
     }
   }
 
-  /**
-   * Di Pantau, dukungan terkunci: tombol berhenti menjadi tombol dan berubah
-   * menjadi label "Kamu mendukung". Menampilkan tombol yang selalu gagal lebih
-   * buruk daripada tidak menampilkan tombol.
-   */
   const likesLocked = detail.event.likesLocked;
+  const totalRaised = detail.personInCharge.reduce((sum, pic) => sum + Number(pic.totalIn), 0);
+  const totalDonors = detail.personInCharge.reduce((sum, pic) => sum + pic.donationCount, 0);
 
   return (
-    <AppShell>
-      <article className="flex flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          <p className="text-[12px] font-semibold text-brand-text">
-            {event.hasPersonInCharge
-              ? t("event.kindPantau")
-              : event.section === "leaderboard"
-                ? t("feed.sectionLeaderboard")
-                : t("feed.sectionTerbaru")}
-          </p>
-          <h1 className="text-[28px] font-bold leading-tight">{event.title}</h1>
-          <div className="flex flex-col gap-0.5 text-[13px] text-muted">
-            <span>{region}</span>
-            <span>{t("event.reportedAt", { time: relativeTime(event.firstReportedAt, locale) })}</span>
+    <AppShell fullBleed back>
+      {gate.dialog}
+
+      <article className="pb-16">
+        {/* ---------------------------------------------------------- sampul */}
+        <header className="relative isolate">
+          <div className="relative h-[46svh] min-h-[320px] w-full overflow-hidden sm:h-[56svh]">
+            {event.coverUrl ? (
+              <img
+                src={event.coverUrl}
+                alt={t("feed.photoAlt", { title: event.title })}
+                className="h-full w-full object-cover"
+                fetchPriority="high"
+              />
+            ) : (
+              <div className="h-full w-full bg-surface-2" />
+            )}
+            {/*
+              Gradien hanya di bagian bawah. Sebelumnya lapisan `via-canvas/55`
+              menutupi seluruh foto, dan sampulnya terlihat seperti gambar yang
+              gagal dimuat — padahal foto adalah bukti, ia harus jelas.
+            */}
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-canvas to-transparent"
+            />
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            {likesLocked ? (
-              <span className="rounded-[var(--radius-md)] border border-ok/40 bg-ok-soft px-4 py-2 text-[14px] font-semibold text-ok">
-                {t("event.supported")} · <span className="tabular-nums">{like.count}</span>
+          {/*
+            Judul diletakkan di bawah sampul, bukan ditumpuk di atasnya. Versi
+            sebelumnya menariknya ke dalam foto, dan judul putih di atas langit
+            terang tidak pernah mencapai kontras minimum — terlihat terpotong.
+            Gradien di dasar sampul tetap ada supaya peralihannya menyatu.
+          */}
+          <div className="mx-auto w-full max-w-[var(--w-content)] px-4 pt-8 lg:px-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={event.section}>{t(`landing.badge${SECTION_SUFFIX[event.section]}`)}</Badge>
+              {event.hasPersonInCharge ? (
+                <Badge tone="pic">{t("feed.hasPic", { count: event.picCount })}</Badge>
+              ) : (
+                <Badge tone="noPic">{t("feed.noPic")}</Badge>
+              )}
+              {event.reachedLeaderboardAt && event.section === "pantau" ? (
+                <Badge tone="reached">{t("landing.badgeReached")}</Badge>
+              ) : null}
+            </div>
+
+            <h1 className="mt-3 max-w-[24ch] text-[clamp(2rem,1.3rem+3.2vw,3.5rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink">
+              {event.title}
+            </h1>
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-muted">
+              <span className="flex items-center gap-1.5">
+                <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M12 21s-7-6-7-11a7 7 0 1114 0c0 5-7 11-7 11z" />
+                  <circle cx="12" cy="10" r="2.5" />
+                </svg>
+                {region}
               </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void toggleLike()}
-                aria-pressed={like.mine}
-                className={`rounded-[var(--radius-md)] border px-4 py-2 text-[14px] font-semibold ${
-                  like.mine ? "border-brand bg-brand-soft text-brand-text" : "border-line-strong"
-                }`}
-              >
-                {like.mine ? t("event.supported") : t("event.support")} ·{" "}
-                <span className="tabular-nums">{like.count}</span>
-              </button>
-            )}
-            {detail.personInCharge.length > 0 ? (
-              <Link
-                to={`/bencana/${event.id}/donasi`}
-                className="rounded-lg bg-brand px-4 py-2 text-[14px] font-semibold text-white"
-              >
-                {t("donate.donateButton")}
-              </Link>
-            ) : null}
-            <span className="text-[13px] text-muted">
-              {t("event.reportersAndPosko", {
-                reporters: event.uploaders.length,
-                posko: event.poskoCount,
-              })}
-            </span>
-            {/* Ditaruh di barisnya sendiri: pada layar sempit tombol ini
-                tertutup tombol donasi dan teksnya tidak terbaca. */}
-            <div className="basis-full">
-              <ReportContentButton eventId={event.id} token={token} />
+              <span className="flex items-center gap-1.5">
+                <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                {t("event.reportedAt", { time: relativeTime(event.firstReportedAt, intl) })}
+              </span>
             </div>
           </div>
         </header>
 
-        {event.coverUrl ? (
-          <img
-            src={event.coverUrl}
-            alt={t("feed.photoAlt", { title: event.title })}
-            className="aspect-video w-full rounded-xl object-cover"
-          />
-        ) : null}
-
-        {event.summary ? (
-          <p className="max-w-[720px] text-[15px] leading-relaxed">{event.summary}</p>
-        ) : null}
-
-        <section aria-labelledby="pengunggah">
-          <h2 id="pengunggah" className="text-[18px] font-semibold">
-            {t("event.reportersTitle")}
-          </h2>
-          <ul className="mt-2 flex flex-wrap gap-2 text-[13px] text-muted">
-            {event.uploaders.map((uploader) => (
-              <li key={uploader.id} className="rounded-full border border-line px-3 py-1">
-                {t("event.uploaderLine", {
-                  name: uploader.name,
-                  count: uploader.post_count,
-                })}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section aria-labelledby="penanggung-jawab">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 id="penanggung-jawab" className="text-[18px] font-semibold">
-              {t("event.picTitle")}
-            </h2>
-            <ApplyPanel detail={detail} token={token} onChanged={() => void refresh()} />
-          </div>
-
-          {detail.personInCharge.length === 0 ? (
-            <p className="mt-2 rounded-xl border border-dashed border-line px-4 py-6 text-[13px] text-muted">
-              {t("event.picEmpty")}
-            </p>
-          ) : (
-            <ul className="mt-3 flex flex-col gap-3">
-              {detail.personInCharge.map((pic) => (
-                <li key={pic.assignmentId} className="rounded-xl border border-line bg-surface p-4">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-[15px] font-semibold">{pic.displayName}</span>
-                    <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-muted">
-                      {t(LABEL_KEY[pic.label] ?? "event.labelVolunteer")}
-                    </span>
-                    {pic.verified ? (
-                      <span className="text-[11px] font-semibold text-ok">
-                        {t("event.verified")}
-                      </span>
-                    ) : null}
-                  </div>
-                  {pic.bio ? <p className="mt-1 text-[13px] text-muted">{pic.bio}</p> : null}
-                  <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-4">
-                    <div>
-                      <dt className="text-muted">{t("event.raised")}</dt>
-                      <dd className="font-semibold">
-                        {formatRupiah(Number(pic.totalIn), locale)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted">{t("event.disbursed")}</dt>
-                      <dd className="font-semibold">
-                        {formatRupiah(Number(pic.totalOut), locale)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted">{t("event.donorCount")}</dt>
-                      <dd className="font-semibold">{pic.donationCount}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted">{t("event.poskoCount")}</dt>
-                      <dd className="font-semibold">{pic.poskoCount}</dd>
-                    </div>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="posko">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 id="posko" className="text-[18px] font-semibold">
-              {t("event.poskoTitle")}
-            </h2>
-            <PoskoEditor
-              eventId={event.id}
-              canManage={
-                detail.viewer?.isAdmin === true ||
-                detail.personInCharge.some((pic) => pic.distributorId === detail.viewer?.profileId) ||
-                detail.event.uploaders.some((uploader) => uploader.id === detail.viewer?.profileId)
-              }
-              token={token}
-              onCreated={() => void refresh()}
-            />
-          </div>
-
-          {detail.posko.length === 0 ? (
-            <p className="mt-2 rounded-xl border border-dashed border-line px-4 py-6 text-[13px] text-muted">
-              {t("event.poskoEmpty")}
-            </p>
-          ) : (
-            <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {detail.posko.map((posko) => (
-                <li key={posko.id} className="rounded-xl border border-line bg-surface p-4">
-                  <p className="text-[15px] font-semibold">{posko.name}</p>
-                  <p className="text-[13px] text-muted">
-                    {posko.address ?? t("event.addressEmpty")}
-                  </p>
-                  {/* Dua baris, bukan satu string bertitik tengah: pembaca layar
-                      membacanya per bagian, dan keduanya informasi berbeda. */}
-                  <p className="mt-2 text-[13px] font-semibold">
-                    {t("event.headcount", { count: posko.headcount })}
-                  </p>
-                  {posko.capacity ? (
-                    <p className="text-[13px] text-muted">
-                      {t("event.capacity", { count: posko.capacity })}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {detail.personInCharge.length > 0 ? (
-          <section aria-labelledby="donasi-terbaru">
-            <h2 id="donasi-terbaru" className="text-[18px] font-semibold">
-              {t("donate.recentTitle")}
-            </h2>
-
-            {recentDonations.length === 0 ? (
-              <p className="mt-2 rounded-xl border border-dashed border-line px-4 py-6 text-[13px] text-muted">
-                {t("donate.recentEmpty")}
+        {/* ------------------------------------------------------- isi + sisi */}
+        <div className="mx-auto mt-10 grid w-full max-w-[var(--w-content)] gap-10 px-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14 lg:px-8">
+          <div ref={contentRef} className="flex min-w-0 flex-col gap-10">
+            {event.summary ? (
+              <p className="reveal max-w-[68ch] text-[16px] leading-relaxed text-ink/90" data-in={inView}>
+                {event.summary}
               </p>
-            ) : (
-              <ul className="mt-3 flex flex-col divide-y divide-line rounded-xl border border-line bg-surface">
-                {recentDonations.map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-baseline gap-2 px-4 py-2.5 text-[13px]">
-                    <span className="font-semibold">
-                      {formatRupiah(item.amount, locale)}
+            ) : null}
+
+            {/* --------------------------------------------------- pengunggah */}
+            <section aria-labelledby="pengunggah" className="reveal" data-in={inView}>
+              <SectionTitle id="pengunggah">{t("event.reportersTitle")}</SectionTitle>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {event.uploaders.map((uploader) => (
+                  <li
+                    key={uploader.id}
+                    className="flex items-center gap-2 rounded-full border border-line bg-surface/60 py-1 pl-1 pr-3 text-[13px] text-muted transition-colors hover:border-line-strong"
+                  >
+                    <span
+                      aria-hidden
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-3 text-[12px] font-bold text-ink"
+                    >
+                      {uploader.name.slice(0, 1)}
                     </span>
-                    <span className="text-muted">
-                      {item.donorName ?? t("donate.anonymousDonor")}
-                    </span>
-                    <span className="ml-auto text-[12px] text-subtle">
-                      {item.paidAt ? relativeTime(item.paidAt, locale) : ""}
-                    </span>
+                    {t("event.uploaderLine", { name: uploader.name, count: uploader.post_count })}
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-        ) : null}
+            </section>
 
-        <p className="text-[13px] text-muted">
-          <Link to="/" className="underline hover:text-ink">
-            {t("common.backToHome")}
-          </Link>
-        </p>
+            {/* ------------------------------------------- penanggung jawab */}
+            <section aria-labelledby="penanggung-jawab">
+              <div className="flex flex-wrap items-center gap-3">
+                <SectionTitle id="penanggung-jawab">{t("event.picTitle")}</SectionTitle>
+                <ApplyPanel detail={detail} token={token} onChanged={() => void refresh()} />
+              </div>
+
+              {detail.personInCharge.length === 0 ? (
+                <div className="mt-3">
+                  <EmptyNote>{t("event.picEmpty")}</EmptyNote>
+                </div>
+              ) : (
+                <ul className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  {detail.personInCharge.map((pic, index) => (
+                    <li
+                      key={pic.assignmentId}
+                      className="reveal group relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_18px_40px_-28px_rgb(0_0_0/0.9)]"
+                      data-in={inView}
+                      style={{ "--i": index } as React.CSSProperties}
+                    >
+                      <span
+                        aria-hidden
+                        className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-brand transition-transform duration-500 group-hover:scale-x-100"
+                      />
+                      <div className="flex items-start gap-3">
+                        <span
+                          aria-hidden
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[15px] font-bold text-ink"
+                        >
+                          {pic.displayName.slice(0, 1)}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[15px] font-semibold text-ink">{pic.displayName}</span>
+                            {pic.verified ? <Badge tone="verified">{t("event.verified")}</Badge> : null}
+                          </div>
+                          <p className="text-[12px] text-subtle">{t(LABEL_KEY[pic.label] ?? "event.labelVolunteer")}</p>
+                        </div>
+                      </div>
+
+                      {pic.bio ? (
+                        <p className="mt-3 line-clamp-3 text-[13px] leading-relaxed text-muted">{pic.bio}</p>
+                      ) : null}
+
+                      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 text-[13px]">
+                        <div>
+                          <dt className="text-subtle">{t("event.raised")}</dt>
+                          <dd className="font-semibold tabular-nums text-ink">
+                            {Number(pic.totalIn) > 0 ? formatRupiah(Number(pic.totalIn), intl) : "—"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-subtle">{t("event.disbursed")}</dt>
+                          <dd className="font-semibold tabular-nums text-ink">
+                            {Number(pic.totalOut) > 0 ? formatRupiah(Number(pic.totalOut), intl) : "—"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-subtle">{t("event.donorCount")}</dt>
+                          <dd className="font-semibold tabular-nums text-ink">{formatNumber(pic.donationCount, intl)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-subtle">{t("event.poskoCount")}</dt>
+                          <dd className="font-semibold tabular-nums text-ink">{formatNumber(pic.poskoCount, intl)}</dd>
+                        </div>
+                      </dl>
+
+                      <a
+                        href={`/penyalur/${pic.distributorId}`}
+                        className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
+                      >
+                        {t("detail.viewProfile")}
+                        <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M5 12h13M13 6l6 6-6 6" />
+                        </svg>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* -------------------------------------------------------- posko */}
+            <section aria-labelledby="posko">
+              <div className="flex flex-wrap items-center gap-3">
+                <SectionTitle id="posko">{t("event.poskoTitle")}</SectionTitle>
+                <PoskoEditor
+                  eventId={event.id}
+                  canManage={
+                    detail.viewer?.isAdmin === true ||
+                    detail.personInCharge.some((pic) => pic.distributorId === detail.viewer?.profileId) ||
+                    detail.event.uploaders.some((uploader) => uploader.id === detail.viewer?.profileId)
+                  }
+                  token={token}
+                  onCreated={() => void refresh()}
+                />
+              </div>
+
+              {detail.posko.length === 0 ? (
+                <div className="mt-3">
+                  <EmptyNote>{t("event.poskoEmpty")}</EmptyNote>
+                </div>
+              ) : (
+                <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {detail.posko.map((posko, index) => (
+                    <li
+                      key={posko.id}
+                      className="reveal"
+                      data-in={inView}
+                      style={{ "--i": index } as React.CSSProperties}
+                    >
+                      <a
+                        href={`/posko/${posko.id}`}
+                        className="group flex h-full flex-col gap-1 rounded-[var(--radius-lg)] border border-line bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_18px_40px_-28px_rgb(0_0_0/0.9)]"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[15px] font-semibold text-ink">{posko.name}</span>
+                          <svg
+                            aria-hidden
+                            viewBox="0 0 24 24"
+                            className="h-4 w-4 shrink-0 text-subtle transition-transform duration-300 group-hover:translate-x-0.5 group-hover:text-brand-text"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
+                            <path d="M5 12h13M13 6l6 6-6 6" />
+                          </svg>
+                        </div>
+                        <span className="text-[13px] text-muted">{posko.address ?? t("event.addressEmpty")}</span>
+                        <span className="mt-2 text-[13px] font-semibold tabular-nums text-ink">
+                          {t("event.headcount", { count: formatNumber(posko.headcount, intl) })}
+                        </span>
+                        {posko.capacity ? (
+                          <span className="text-[13px] tabular-nums text-muted">
+                            {t("event.capacity", { count: formatNumber(posko.capacity, intl) })}
+                          </span>
+                        ) : null}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* ------------------------------------------------ donasi terbaru */}
+            {detail.personInCharge.length > 0 ? (
+              <section aria-labelledby="donasi-terbaru">
+                <SectionTitle id="donasi-terbaru">{t("donate.recentTitle")}</SectionTitle>
+
+                {recentDonations.length === 0 ? (
+                  <div className="mt-3">
+                    <EmptyNote>{t("donate.recentEmpty")}</EmptyNote>
+                  </div>
+                ) : (
+                  <ul className="mt-4 flex flex-col divide-y divide-line overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+                    {recentDonations.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex flex-wrap items-baseline gap-2 px-5 py-3 text-[13px] transition-colors hover:bg-surface-2/60"
+                      >
+                        <span className="font-semibold tabular-nums text-ink">
+                          {formatRupiah(item.amount, intl)}
+                        </span>
+                        <span className="text-muted">{item.donorName ?? t("donate.anonymousDonor")}</span>
+                        <span className="ml-auto text-[12px] text-subtle">
+                          {item.paidAt ? relativeTime(item.paidAt, intl) : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ) : null}
+          </div>
+
+          {/* ------------------------------------------------------------ sisi */}
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-28 lg:self-start">
+            {/* Peta lokasi bencana: koordinat asli dari PostGIS, bukan alamat
+                yang diketik ulang. */}
+            <LocationMap
+              lat={event.location.lat}
+              lng={event.location.lng}
+              label={event.title}
+              zoom={13}
+              className="h-[220px] w-full"
+            />
+
+            <div className="flex flex-col gap-4 rounded-[var(--radius-xl)] border border-line bg-surface p-5">
+              <div>
+                <p className="text-[12px] font-semibold text-subtle">{t("event.totalRaised")}</p>
+                <p className="mt-1 text-[26px] font-bold tabular-nums leading-none text-ink">
+                  {formatRupiah(totalRaised, intl)}
+                </p>
+                <p className="mt-1 text-[13px] text-muted">
+                  {t("event.donorCountTotal", { count: formatNumber(totalDonors, intl) })}
+                </p>
+              </div>
+
+              {likesLocked ? (
+                <span className="flex h-11 items-center justify-center rounded-[var(--radius-md)] border border-ok/40 bg-ok-soft text-[14px] font-semibold text-ok">
+                  {t("event.supported")} · <span className="ml-1 tabular-nums">{formatNumber(like.count, intl)}</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void toggleLike()}
+                  aria-pressed={like.mine}
+                  className={`flex h-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border text-[14px] font-semibold transition-colors ${
+                    like.mine
+                      ? "border-brand bg-brand-soft text-brand-text"
+                      : "border-line-strong text-ink hover:border-brand hover:text-brand-text"
+                  }`}
+                >
+                  <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
+                    <path d="M12 20s-7-4.4-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.6-7 9-7 9z" />
+                  </svg>
+                  {like.mine ? t("event.supported") : t("event.support")}
+                  <span className="tabular-nums">{formatNumber(like.count, intl)}</span>
+                </button>
+              )}
+
+              {detail.personInCharge.length > 0 ? (
+                <a
+                  href={`/bencana/${event.id}/donasi`}
+                  className="group flex h-12 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-brand text-[15px] font-semibold text-[var(--color-brand-fg)] transition-colors hover:bg-brand-strong"
+                >
+                  {t("donate.donateButton")}
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4 transition-transform duration-[var(--t-fast)] group-hover:translate-x-0.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M5 12h13M13 6l6 6-6 6" />
+                  </svg>
+                </a>
+              ) : null}
+
+              <div className="flex items-center justify-between gap-2 border-t border-line pt-3 text-[12px] text-subtle">
+                <span className="tabular-nums">
+                  {formatNumber(event.postCount, intl)} {t("feed.reporterLabel")} ·{" "}
+                  {formatNumber(event.poskoCount, intl)} {t("feed.poskoLabel")}
+                </span>
+              </div>
+
+              <div className="border-t border-line pt-3">
+                <ReportContentButton eventId={event.id} token={token} />
+              </div>
+            </div>
+          </aside>
+        </div>
       </article>
     </AppShell>
   );
 }
+
+const SECTION_SUFFIX = {
+  leaderboard: "Leaderboard",
+  pantau: "Pantau",
+  terbaru: "Terbaru",
+} as const;

@@ -146,7 +146,13 @@ export function ThankYouFlow({
   );
 }
 
-/** Tombol simulasi lunas. Hanya dirender saat provider mock. */
+/**
+ * Tombol simulasi lunas. Hanya dirender saat provider mock.
+ *
+ * Tanpa kotak penjelas: teks "Midtrans belum dikonfigurasi" sudah disebut di
+ * ringkasan pembayaran, dan mengulanginya di kotak kuning besar membuat halaman
+ * terasa seperti peringatan galat, bukan alur yang normal.
+ */
 export function SimulatePayButton({
   donation,
   onPaid,
@@ -159,11 +165,7 @@ export function SimulatePayButton({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div className="rounded-xl border border-warn/40 bg-warn/10 p-4">
-      <p className="text-[12px] font-semibold text-warn">
-        {t("donate.simulateTitle")}
-      </p>
-      <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("donate.simulateBody")}</p>
+    <div className="flex flex-col gap-2">
       <button
         type="button"
         disabled={busy}
@@ -179,16 +181,32 @@ export function SimulatePayButton({
             setBusy(false);
           }
         }}
-        className="mt-3 w-full rounded-lg bg-warn px-4 py-2.5 text-[14px] font-semibold text-black disabled:opacity-50"
+        className="group flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-warn/60 bg-warn-soft text-[15px] font-semibold text-warn transition-all duration-200 hover:bg-warn/20 active:scale-[0.99] disabled:opacity-50"
       >
+        {busy ? (
+          <span
+            aria-hidden
+            className="h-4 w-4 animate-spin rounded-full border-2 border-warn/40 border-t-warn"
+          />
+        ) : (
+          <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M5 12l4 4 10-10" />
+          </svg>
+        )}
         {t("donate.simulateButton")}
       </button>
-      {error ? <p className="mt-2 text-[12px] text-danger">{error}</p> : null}
+      {error ? <p className="text-[12px] text-danger">{error}</p> : null}
     </div>
   );
 }
 
-/** QR + hitung mundur. QR dikirim server sebagai SVG agar tidak perlu pustaka klien. */
+/**
+ * QR + hitung mundur. QR dikirim server sebagai SVG agar tidak perlu pustaka klien.
+ *
+ * Cincin berdenyut menandakan "menunggu pindai" — satu-satunya gerak berulang di
+ * halaman ini, dan mati pada `prefers-reduced-motion`. Hitung mundur juga tampil
+ * sebagai garis yang menyusut supaya sisa waktu terbaca sekilas.
+ */
 export function QrPanel({
   donation,
   onExpired,
@@ -198,6 +216,10 @@ export function QrPanel({
 }) {
   const { t } = useT();
   const [remaining, setRemaining] = useState(() => remainingTime(donation.expiresAt));
+  const total = Math.max(1, Math.round((Date.parse(donation.expiresAt ?? "") - Date.now()) / 1000));
+  const left = donation.expiresAt
+    ? Math.max(0, Math.round((Date.parse(donation.expiresAt) - Date.now()) / 1000))
+    : 0;
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -208,23 +230,53 @@ export function QrPanel({
     return () => clearInterval(timer);
   }, [donation.expiresAt, onExpired]);
 
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface p-5">
-      <p className="text-[15px] font-semibold">{t("donate.payTitle")}</p>
-      <p className="text-center text-[12px] text-muted">{t("donate.payIntro")}</p>
+  const ratio = remaining ? Math.min(1, left / total) : 0;
 
-      {donation.qrSvg ? (
-        <div
-          className="h-[240px] w-[240px] rounded-lg bg-white p-2 [&>svg]:h-full [&>svg]:w-full"
-          // SVG dibuat server dari payload QR; isinya bukan masukan pengguna.
-          dangerouslySetInnerHTML={{ __html: donation.qrSvg }}
+  return (
+    <div className="flex flex-col gap-5 rounded-[var(--radius-xl)] border border-line bg-surface p-6">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[16px] font-semibold text-ink">{t("donate.payTitle")}</p>
+          <p className="mt-0.5 text-[13px] text-muted">{t("donate.payIntro")}</p>
+        </div>
+        <span className="flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-[12px] font-semibold text-warn">
+          <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-warn motion-reduce:animate-none" />
+          {t("donate.waiting")}
+        </span>
+      </div>
+
+      <div className="relative mx-auto">
+        {/* Cincin berdenyut: penanda "menunggu", bukan hiasan. */}
+        <span
+          aria-hidden
+          className="absolute -inset-3 animate-ping rounded-[var(--radius-lg)] border border-brand/25 motion-reduce:animate-none"
         />
-      ) : null}
+        {donation.qrSvg ? (
+          <div
+            className="relative h-[240px] w-[240px] rounded-[var(--radius-md)] bg-white p-3 shadow-[0_18px_50px_-30px_rgb(0_0_0/0.9)] [&>svg]:h-full [&>svg]:w-full"
+            // SVG dibuat server dari payload QR; isinya bukan masukan pengguna.
+            dangerouslySetInnerHTML={{ __html: donation.qrSvg }}
+          />
+        ) : null}
+      </div>
 
       {remaining ? (
-        <p className="text-[13px] text-warn">{t("donate.expiresIn", { time: remaining })}</p>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between text-[13px]">
+            <span className="text-muted">{t("donate.scanHint")}</span>
+            <span className="font-semibold tabular-nums text-warn">
+              {t("donate.expiresIn", { time: remaining })}
+            </span>
+          </div>
+          <div className="h-1 w-full overflow-hidden rounded-full bg-surface-3">
+            <div
+              className="h-full rounded-full bg-warn transition-[width] duration-1000 ease-linear"
+              style={{ width: `${ratio * 100}%` }}
+            />
+          </div>
+        </div>
       ) : (
-        <p className="text-[13px] text-danger">{t("donate.expired")}</p>
+        <p className="text-[13px] font-semibold text-danger">{t("donate.expired")}</p>
       )}
     </div>
   );

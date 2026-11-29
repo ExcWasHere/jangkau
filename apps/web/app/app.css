@@ -40,13 +40,19 @@
   --color-muted: #b3a9a5;
   --color-subtle: #8d827e;
 
-  --color-brand: #d92d27;
-  --color-brand-strong: #c8261f;
-  --color-brand-press: #a81d18;
+  /*
+   * Merah siaga. Nilainya sengaja didekatkan ke merah sinyal yang dipakai
+   * layanan streaming: di layar gelap, merah yang lebih gelap (seperti #d92d27)
+   * kehilangan ketegasan justru di ukuran display. Untuk teks kecil tetap
+   * dipakai `--color-brand-text` yang lebih terang agar kontras ≥ 4,5:1.
+   */
+  --color-brand: #e50914;
+  --color-brand-strong: #f6121d;
+  --color-brand-press: #b20710;
   --color-brand-fg: #ffffff;
-  --color-brand-text: #ff7a70;
-  --color-brand-soft: rgb(217 45 39 / 0.16);
-  --color-brand-line: rgb(217 45 39 / 0.4);
+  --color-brand-text: #ff6b6b;
+  --color-brand-soft: rgb(229 9 20 / 0.16);
+  --color-brand-line: rgb(229 9 20 / 0.42);
 
   --color-ok: #3ddc84;
   --color-ok-soft: rgb(61 220 132 / 0.14);
@@ -87,13 +93,13 @@
   --color-muted: #5c514d;
   --color-subtle: #6b5f5a;
 
-  --color-brand: #d92d27;
-  --color-brand-strong: #c8261f;
-  --color-brand-press: #a81d18;
+  --color-brand: #e50914;
+  --color-brand-strong: #c40812;
+  --color-brand-press: #9c060f;
   --color-brand-fg: #ffffff;
-  --color-brand-text: #bd1f1a;
-  --color-brand-soft: rgb(217 45 39 / 0.09);
-  --color-brand-line: rgb(217 45 39 / 0.28);
+  --color-brand-text: #c40812;
+  --color-brand-soft: rgb(229 9 20 / 0.09);
+  --color-brand-line: rgb(229 9 20 / 0.3);
 
   --color-ok: #0b6b37;
   --color-ok-soft: rgb(11 107 55 / 0.1);
@@ -235,6 +241,15 @@
   pointer-events: none;
 }
 
+/*
+ * Merah di atas putih jauh lebih menonjol daripada merah di atas arang, jadi
+ * opacity yang sama terbaca dua kali lebih kuat di mode terang. Nilainya
+ * diturunkan di sini, bukan di tiap komponen.
+ */
+[data-theme="light"] .pattern::before {
+  opacity: calc(var(--pattern-o, 0.06) * 0.55);
+}
+
 /* Memudar ke bawah supaya motif tidak menabrak konten di bawahnya. */
 .pattern-fade::before {
   -webkit-mask-image: url("/pattern.svg"), linear-gradient(#000 40%, transparent);
@@ -311,4 +326,108 @@ html.lite .pattern-drift::before {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/*
+ * Kaca (glassmorphism) untuk navbar dan elemen mengambang.
+ *
+ * `backdrop-filter` mahal di perangkat kelas menengah, jadi dipakai hanya pada
+ * satu elemen per layar (navbar) dan dimatikan di mode hemat. Latar tetap
+ * diberi warna dasar 55% supaya teks tidak pernah kehilangan kontras ketika
+ * peramban tidak mendukung `backdrop-filter`.
+ */
+.glass {
+  background-color: color-mix(in srgb, var(--color-canvas) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+.glass-strong {
+  background-color: color-mix(in srgb, var(--color-canvas) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+}
+
+html.lite .glass,
+html.lite .glass-strong {
+  background-color: var(--color-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/*
+ * Sorot tipis di tepi atas kaca, seperti pantulan cahaya.
+ *
+ * Tanpa `overflow: hidden`: elemen kaca dipakai sebagai wadah dropdown, dan
+ * memotong isi di sini membuat menu preferensi tidak terlihat sama sekali
+ * (hanya 2 px yang lolos). Sudut sorot mengikuti radius wadah lewat
+ * `border-radius: inherit`.
+ */
+.glass-sheen {
+  position: relative;
+}
+
+.glass-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  border-radius: inherit;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-ink) 26%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+/*
+ * Scrim untuk hero berlatar foto: dua lapis, satu dari bawah (menyatu dengan
+ * latar halaman) dan satu dari kiri (tempat teks). Tanpa scrim, teks putih di
+ * atas langit terang tidak pernah mencapai kontras minimum.
+ */
+.scrim-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, var(--color-canvas) 2%, color-mix(in srgb, var(--color-canvas) 55%, transparent) 38%, transparent 72%),
+    linear-gradient(to right, var(--color-canvas) 0%, color-mix(in srgb, var(--color-canvas) 72%, transparent) 42%, transparent 78%);
+}
+
+/* Garis tipis yang tumbuh: dipakai penghubung langkah dan podium. */
+.grow-line {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 900ms var(--ease);
+}
+
+.grow-line[data-in="true"] {
+  transform: scaleX(1);
+}
+
+/* Naik halus untuk kartu yang muncul, dipakai bersama `.reveal`. */
+@keyframes jk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: jk-rise 620ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grow-line {
+    transform: none;
+  }
 }

@@ -198,8 +198,16 @@ export function PodiumCard({
     item.rank === 1 ? "text-rank-1" : item.rank === 2 ? "text-rank-2" : "text-rank-3";
 
   return (
-    <article className={`overflow-hidden rounded-[var(--radius-xl)] border-2 bg-surface ${medal}`}>
-      <Link to={`/bencana/${item.id}`} className="block">
+    /*
+     * Tinggi kartu dikunci, bukan dibiarkan mengikuti isi: judul satu baris dan
+     * dua baris akan menghasilkan kartu berbeda tinggi, dan podium yang kartunya
+     * tidak sejajar terlihat seperti tata letak yang rusak. Perbedaan tinggi
+     * antar kolom datang dari plinth, bukan dari kartu (§5.7).
+     */
+    <article
+      className={`flex h-full min-h-[26rem] flex-col overflow-hidden rounded-[var(--radius-xl)] border-2 bg-surface ${medal}`}
+    >
+      <Link to={`/bencana/${item.id}`} className="flex h-full flex-col">
         <Cover
           url={item.coverUrl}
           title={item.title}
@@ -211,10 +219,14 @@ export function PodiumCard({
             </Badge>
           }
         />
-        <div className="p-4">
-          <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-ink">{item.title}</h3>
+        <div className="flex flex-1 flex-col p-4">
+          <h3 className="line-clamp-2 min-h-[2.6em] text-[16px] font-semibold leading-snug text-ink">
+            {item.title}
+          </h3>
           <p className="mt-1 text-[13px] text-muted">{formatRegion(item.region, "Lokasi tidak disebut")}</p>
-          <SupportRow likeCount={item.likeCount} postCount={item.postCount} poskoCount={item.poskoCount} />
+          <div className="mt-auto">
+            <SupportRow likeCount={item.likeCount} postCount={item.postCount} poskoCount={item.poskoCount} />
+          </div>
         </div>
       </Link>
     </article>

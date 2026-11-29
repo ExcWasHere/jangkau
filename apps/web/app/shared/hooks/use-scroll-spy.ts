@@ -34,6 +34,11 @@ export function useScrollSpy(ids: readonly string[], { offset = 96 }: { offset?:
       const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
       if (atBottom) current = ids.at(-1) ?? current;
 
+      // Di puncak halaman tidak ada bagian yang aktif: hero bukan salah satu
+      // bagian bertaut, dan menandai yang terakhir terlihat sebagai aktif
+      // membuat penanda salah sebelum pengguna menggulir sama sekali.
+      if (window.scrollY < 80) current = null;
+
       setActive(current);
     };
 

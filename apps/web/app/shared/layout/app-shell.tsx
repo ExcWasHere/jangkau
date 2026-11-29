@@ -21,9 +21,12 @@ import { Navbar } from "./navbar";
 export function AppShell({
   children,
   fullBleed = false,
+  back = false,
 }: {
   children: React.ReactNode;
   fullBleed?: boolean;
+  /** Tampilkan tombol kembali di navbar. Dipakai semua halaman detail. */
+  back?: boolean;
 }) {
   const { t } = useT();
   const { session } = useAuthState();
@@ -57,7 +60,7 @@ export function AppShell({
           {t("landing.skipToContent")}
         </a>
 
-        <Navbar signedIn={Boolean(session)} />
+        <Navbar signedIn={Boolean(session)} back={back} />
 
         <OfflineIndicator
           pending={offline.pending}
@@ -73,7 +76,9 @@ export function AppShell({
           className={
             fullBleed
               ? "flex-1 focus:outline-none"
-              : "mx-auto w-full max-w-[var(--w-content)] flex-1 px-4 py-8 focus:outline-none lg:px-8"
+              : // Navbar mengambang bersifat `fixed`, jadi konten butuh jarak atas
+                // sendiri; tanpa ini judul halaman tertutup kaca navbar.
+                "mx-auto w-full max-w-[var(--w-content)] flex-1 px-4 pb-10 pt-24 focus:outline-none lg:px-8 lg:pt-28"
           }
         >
           {children}

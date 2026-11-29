@@ -43,7 +43,7 @@ export default function DistributorProfile({ loaderData }: Route.ComponentProps)
   ];
 
   return (
-    <AppShell>
+    <AppShell back>
       <div className="flex flex-col gap-8">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
           <div

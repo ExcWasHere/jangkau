@@ -5,7 +5,6 @@ import { useT } from "~/i18n";
 import { useLiteMode, useReducedMotion } from "~/shared/hooks/use-lite-mode";
 import { useTypewriter } from "~/shared/hooks/use-typewriter";
 import { Megamendung } from "~/shared/ui/megamendung";
-import { Wordmark } from "~/shared/ui/wordmark";
 
 const SESSION_KEY = "jk.intro";
 
@@ -155,18 +154,5 @@ export function BackButton({ onBack }: { onBack?: () => void }) {
       </svg>
       {t("signIn.back")}
     </button>
-  );
-}
-
-/** Panel merek di sisi kiri halaman masuk (desktop). */
-export function BrandPanel() {
-  const { t } = useT();
-
-  return (
-    <div className="relative hidden overflow-hidden border-r border-line lg:flex lg:flex-col lg:justify-center lg:px-14">
-      <Megamendung opacity={0.1} size={320} drift className="absolute inset-0 -z-10" />
-      <Wordmark size="lg" />
-      <p className="mt-4 max-w-[22ch] text-[16px] text-muted">{t("signIn.brandTagline")}</p>
-    </div>
   );
 }
