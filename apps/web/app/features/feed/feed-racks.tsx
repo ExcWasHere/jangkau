@@ -1,8 +1,9 @@
 import { Link } from "react-router";
 
 import { useT } from "~/i18n";
+import { INTL_LOCALE } from "~/i18n/config";
 import type { FeedItem } from "./api";
-import { EventCard } from "./event-card";
+import { EventCard } from "./cards";
 
 type RackKey = "leaderboard" | "pantau" | "terbaru";
 
@@ -28,7 +29,7 @@ const RACKS: Array<{ key: RackKey; title: "feed.leaderboardTitle" | "feed.pantau
 ];
 
 export function FeedRacks({ items }: { items: FeedItem[] }) {
-  const { t } = useT();
+  const { t, locale } = useT();
 
   const grouped = new Map<string, FeedItem[]>();
   for (const item of items) {
@@ -63,7 +64,7 @@ export function FeedRacks({ items }: { items: FeedItem[] }) {
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {rows.map((event) => (
-                  <EventCard key={event.id} event={event} />
+                  <EventCard key={event.id} event={event} locale={INTL_LOCALE[locale]} />
                 ))}
               </div>
             )}
@@ -75,6 +76,8 @@ export function FeedRacks({ items }: { items: FeedItem[] }) {
 }
 
 export function FeedList({ items, empty }: { items: FeedItem[]; empty: string }) {
+  const { locale } = useT();
+
   if (items.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-[13px] text-muted">
@@ -86,7 +89,7 @@ export function FeedList({ items, empty }: { items: FeedItem[]; empty: string })
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((event) => (
-        <EventCard key={event.id} event={event} />
+        <EventCard key={event.id} event={event} locale={INTL_LOCALE[locale]} />
       ))}
     </div>
   );

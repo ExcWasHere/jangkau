@@ -16,4 +16,7 @@ export default [
   { path: "admin", file: "routes/admin.tsx" },
   { path: "masuk", file: "routes/login.tsx" },
   { path: "daftar", file: "routes/register.tsx" },
+  { path: "cari", file: "routes/search.tsx" },
+  { path: "penyalur/:id", file: "routes/distributor-profile.tsx" },
+  { path: "posko/:id", file: "routes/posko-detail.tsx" },
 ] satisfies RouteConfig;

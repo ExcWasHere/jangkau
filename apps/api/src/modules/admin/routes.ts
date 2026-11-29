@@ -4,6 +4,7 @@ import { REQUIRED_VERIFICATION_DOCS, type DistributorLabel } from "@jangkau/shar
 
 import type { AppEnv } from "../../env.js";
 import { raiseDbError } from "../../shared/db-errors.js";
+import { readThresholdLikes } from "../../shared/settings.js";
 import { badRequest, conflict, notFound } from "../../shared/errors.js";
 import { requireAdmin, requireAuth } from "../../shared/middleware/auth.js";
 import { notify } from "../notifications/routes.js";
@@ -313,7 +314,7 @@ adminRoutes.post("/pic-applications/:id/decision", async (c) => {
     .select("*")
     .single();
 
-  if (error) raiseDbError(error);
+  if (error) raiseDbError(error, { thresholdLikes: await readThresholdLikes(c.env) });
 
   await admin.from("notifications").insert({
     profile_id: assignment.distributor_id,

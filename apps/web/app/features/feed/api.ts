@@ -28,11 +28,42 @@ export type FeedItem = {
   uploaders: Array<{ id: string; name: string; username: string | null; post_count: number }>;
   hasPersonInCharge: boolean;
   likedByMe: boolean;
+  /** Kapan berita pertama kali mencapai ambang; `null` bila belum pernah. */
+  reachedLeaderboardAt: string | null;
+  /** Dukungan terkunci karena berita sudah punya penanggung jawab (Pantau). */
+  likesLocked: boolean;
 };
 
 export type FeedResponse = {
   items: FeedItem[];
   nextCursor: string | null;
+  /** Ambang Leaderboard aktif, dibaca dari `app_settings` — jangan hardcode 50. */
+  thresholdLikes: number;
+};
+
+/** Kartu podium: kartu event ringkas + peringkat dari `v_leaderboard`. */
+export type LeaderboardItem = {
+  id: string;
+  title: string;
+  disasterType: DisasterType;
+  region: FeedItem["region"];
+  likeCount: number;
+  postCount: number;
+  poskoCount: number;
+  coverUrl: string | null;
+  firstReportedAt: string;
+  lastActivityAt: string;
+  uploaders: FeedItem["uploaders"];
+  rank: number;
+};
+
+/** Kartu Pantau: kartu event ringkas + dana dan progres kebutuhan. */
+export type PantauItem = Omit<LeaderboardItem, "rank"> & {
+  picCount: number;
+  reachedLeaderboardAt: string | null;
+  totalDonated: number;
+  donorCount: number;
+  needsFulfilledPct: number;
 };
 
 export type PersonInCharge = {
@@ -65,6 +96,7 @@ export type PoskoSummary = {
 export type EventDetail = {
   event: FeedItem;
   likedByMe: boolean;
+  thresholdLikes: number;
   personInCharge: PersonInCharge[];
   posko: PoskoSummary[];
   myApplication: { id: string; status: string; pitch: string | null } | null;
@@ -112,40 +144,18 @@ export function fetchEvent(id: string, token?: string | null): Promise<EventDeta
   return get<EventDetail>(`/events/${id}`, token);
 }
 
-/** Rupiah tanpa desimal, mengikuti locale aktif. */
-export function formatRupiah(value: number, locale = "id-ID"): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(value);
+/** Podium Leaderboard, sudah berperingkat dari database. */
+export function fetchLeaderboard(limit = 10): Promise<{ items: LeaderboardItem[]; thresholdLikes: number }> {
+  return get(`/events/leaderboard?limit=${limit}`);
+}
+
+/** Kartu Pantau: dana terkumpul, jumlah donatur, progres kebutuhan. */
+export function fetchPantau(limit = 6): Promise<{ items: PantauItem[]; thresholdLikes: number }> {
+  return get(`/events/pantau?limit=${limit}`);
 }
 
 /**
- * "2 jam lalu" tanpa dependensi tambahan.
- *
- * `numeric: "auto"` menghasilkan "menit ini" untuk selisih di bawah satu menit,
- * yang terbaca janggal di kartu. Untuk rentang itu dipakai "baru saja".
+ * Pemformat dipusatkan di `shared/lib/format.ts`; diekspor ulang di sini supaya
+ * pemanggil lama (kartu, detail, donasi) tidak perlu diubah satu per satu.
  */
-export function relativeTime(iso: string, locale = "id-ID"): string {
-  const diffMs = Date.parse(iso) - Date.now();
-  if (Math.abs(diffMs) < 60_000) return locale.startsWith("en") ? "just now" : "baru saja";
-
-  const minutes = Math.round(diffMs / 60_000);
-  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-
-  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
-    ["minute", 60],
-    ["hour", 24],
-    ["day", 30],
-    ["month", 12],
-  ];
-
-  let value = minutes;
-  for (const [unit, step] of units) {
-    if (Math.abs(value) < step) return formatter.format(value, unit);
-    value = Math.round(value / step);
-  }
-
-  return formatter.format(value, "year");
-}
+export { formatRupiah, relativeTime } from "~/shared/lib/format";

@@ -18,25 +18,35 @@ Monorepo Bun dengan dua aplikasi yang **dideploy terpisah**:
 
 ## Demo 5 menit
 
-Satu skenario utuh: unggahan warga → berita → dukungan → penyalur → donasi →
-bukti belanja → konfirmasi pelapor. Semua akun memakai kata sandi `Jangkau2026!`
-(daftar lengkap di [Akun demo](#akun-demo-password-semua-jangkau2026)).
-Bahasa UI mengikuti bahasa browser; label yang dikutip di sini adalah versi Indonesia.
+Landing bercerita sembilan bagian → masuk → unggah → berita → dukungan →
+penyalur → donasi → bukti belanja → konfirmasi pelapor. Semua akun memakai kata
+sandi `Jangkau2026!` (daftar di [Akun demo](#akun-demo-password-semua-jangkau2026)).
+Bahasa UI mengikuti bahasa browser; label yang dikutip di sini versi Indonesia.
 
 | Waktu | Peran (akun) | Layar | Yang harus terlihat |
 |---|---|---|---|
-| 0:00–0:30 | publik | `/` | Tiga rak: **Leaderboard**, **Pantau**, **Terbaru**. Ambang 50 dukungan nyata — Banjir Bandang Gunung Arjuna (62), Banjir Tanjung Duren (55) |
-| 0:30–1:30 | warga · `demo.pelapor@jangkau.test` | `/unggah` | Izin lokasi diminta **saat halaman dibuka**, bukan saat menekan kirim. Kirim laporan → AI mengklasifikasi (±2–5 detik) → "Laporan digabung ke berita yang sudah ada." atau "Laporan terbit sebagai berita baru." |
-| 1:30–2:00 | publik | detail berita hasil | Unggahan tampil sebagai pengunggah; tombol dukungan menaikkan hitungan |
-| 2:00–2:45 | publik | `/pantau` → **Kebakaran Lapas Tangerang** | Dua penanggung jawab terverifikasi (Yayasan Siaga Nusantara, Rangga Prasetya), dua posko aktif, kebutuhan Posko Keluarga Lapas: Air mineral 180/300, Selimut 120/340 |
-| 2:45–3:30 | donatur (boleh tanpa akun) | `/bencana/e0000000-0000-4000-8000-000000000002/donasi` | Pilih penanggung jawab → nominal → QR berlabel **Mode simulasi** → "Tandai lunas (simulasi)" → modal "Terima kasih, orang baik." → total publik naik |
-| 3:30–4:15 | penanggung jawab · `demo.org@jangkau.test` | `/pencairan?assignment=d0000000-0000-4000-8000-000000000001` | Saldo Rp6.200.000, tahap 1 sudah cair (disimulasikan) + 2 bukti belanja. Ajukan tahap 2 — batas 40% = Rp2.480.000 |
-| 4:15–4:45 | admin · `demo.admin@jangkau.test` | `/admin` → tab **Pencairan** | "Setujui" pengajuan → "Tandai dicairkan" → catatan *transfer disimulasikan*. Tab **Audit trail** mencatat `disbursement.approved` dan `disbursement.transferred` |
-| 4:45–5:00 | pelapor · `demo.pelapor@jangkau.test` | `/konfirmasi` | Dua bukti belanja menunggu keputusan (Makanan siap saji, Air mineral); konfirmasi "Diterima" menutup rantai akuntabilitas |
+| 0:00–0:45 | publik (tanpa login) | `/` | Sembilan bagian: hero dengan arus laporan, Kenapa, Fitur, Cara pakai, **podium Leaderboard** (#1 Banjir Bandang Gunung Arjuna 112, #2 Kebakaran Pasar Cipulir 87, #3 Gempa Cianjur 64), **Pantau** dengan dana dan progres, Semua laporan, penutup |
+| 0:45–1:00 | publik | klik **Masuk** | Layar pembuka mengetik wordmark ±2 detik, bisa dilewati. Form: Google di atas, email di bawah, "Lanjut sebagai tamu" |
+| 1:00–2:00 | warga · `demo.pelapor@jangkau.test` | `/unggah` | Izin lokasi diminta **saat halaman dibuka**. Kirim laporan → AI mengklasifikasi (±2–5 detik) → "Laporan terbit sebagai berita baru." |
+| 2:00–2:30 | publik | detail berita hasil | Unggahan tampil sebagai pengunggah; tombol dukungan menaikkan angka |
+| 2:30–3:15 | publik | `/pantau` → **Kebakaran Lapas Tangerang** | 96 dukungan, 2 penanggung jawab (Yayasan Siaga Nusantara, Rangga Prasetya), Rp8.000.000 terkumpul, progres kebutuhan 44%. Klik posko → 5 kebutuhan |
+| 3:15–4:00 | donatur (boleh tanpa akun) | `/bencana/e0000000-0000-4000-8000-000000000006/donasi` | Pilih penanggung jawab → nominal → QR **Mode simulasi** → "Tandai lunas (simulasi)" → modal "Terima kasih, orang baik." → total publik naik |
+| 4:00–4:40 | penanggung jawab · `demo.org@jangkau.test` | `/pencairan?assignment=d0000000-0000-4000-8000-000000000001` | Saldo Rp5.200.000, tahap 1 sudah cair + 4 bukti belanja. Ajukan tahap 2 — batas 40% = Rp2.080.000 |
+| 4:40–5:00 | pelapor · `demo.pelapor@jangkau.test` | `/konfirmasi` | Dua bukti belanja menunggu keputusan; konfirmasi "Diterima" membuka tahap berikutnya |
 
-Cadangan kalau waktu tersisa — semuanya sudah terisi di seed: tab **Verifikasi**
-(1 pengajuan), **Penanggung jawab** (1), **Laporan konten** (1), dan **Tinjauan merge**
-(unggahan lokasi manual dari langkah 0:30 muncul di sini kalau dipilih lewat peta).
+Cadangan kalau waktu tersisa — semua sudah terisi di seed: tab **Verifikasi**
+(1 pengajuan), **Penanggung jawab** (1), **Laporan konten** (1), **Tinjauan merge**,
+dan **Jejak audit**.
+
+### Yang bisa ditunjukkan kalau ditanya "apa yang baru di v1.1"
+
+| Perubahan | Cara membuktikannya di layar |
+|---|---|
+| Pantau selalu ≥ ambang | Kartu Pantau menampilkan dukungan 96/71/60/53, tidak pernah di bawah 50 |
+| Dukungan terkunci di Pantau | Buka berita Pantau → tombol dukungan berganti menjadi label "Didukung · 96", bukan tombol yang bisa ditekan |
+| Ajukan PIC butuh pernah masuk Leaderboard | Ajukan diri di berita Terbaru → pesan "Berita ini belum mencapai 50 dukungan" (angka dari `app_settings`) |
+| Podium berperingkat | Nomor peringkat datang dari database (`v_leaderboard`), bukan dihitung di klien |
+| Sampul dari foto pertama | Semua kartu punya foto; `cover_media_key` terisi trigger |
 
 ### Simulasi yang harus disebut saat demo
 
@@ -222,6 +232,7 @@ Skema ada di `packages/db/migrations/` dan diterapkan berurutan:
 | `0002_community_feed.sql` | Skema aktif: post bencana, event hasil merge, penanggung jawab, posko, ledger |
 | `0003_offline_and_merge_review.sql` | `fn_split_post`, index antrean tinjauan merge |
 | `0004_location_source.sql` | Enum `location_source` (`device`/`manual`), index lokasi manual |
+| `0005_leaderboard_lock.sql` | Penanda `reached_leaderboard_at`, kunci dukungan di Pantau, guard PIC, view `v_leaderboard`/`v_event_pantau`, sampul otomatis |
 
 **`0002` destruktif.** Ia menjalankan `drop table … profiles, disaster_events, posts …`
 lalu membangun ulang seluruh skema, jadi menjalankannya di database yang sudah berisi
@@ -235,7 +246,7 @@ Terapkan migrasi dan seed dari root repo:
 export SUPABASE_PROJECT_REF=hfctvwlhviuqnwnlgvnn
 export SUPABASE_DB_PASSWORD='<password-db>'
 
-bun run db:push     # 0003 + 0004 (inkremental, aman diulang di DB berisi data)
+bun run db:push     # 0003 + 0004 + 0005 (inkremental, aman diulang)
 bun run db:seed     # packages/db/seeds/demo.sql (idempoten, aman diulang)
 bun run db:types    # regenerasi packages/db/src/database.types.ts
 ```
@@ -265,18 +276,24 @@ Catatan penting:
 | Email | Peran | Catatan |
 |---|---|---|
 | `demo.admin@jangkau.test` | admin | akses `/admin` |
-| `demo.pelapor@jangkau.test` | warga | punya lencana Pelapor, pelapor event Banjir Arjuna |
-| `demo.org@jangkau.test` | penyalur organisasi | terverifikasi, PIC Kebakaran Bukittinggi |
-| `demo.relawan@jangkau.test` | penyalur relawan | terverifikasi, PIC Longsor Cianjur |
-| `demo.kreator@jangkau.test` | penyalur kreator | terverifikasi, PIC Kebakaran Bukittinggi |
-| `demo.penyalurbaru@jangkau.test` | penyalur relawan | terverifikasi, siap mengajukan PIC |
-| `demo.yayasanbaru@jangkau.test` | penyalur organisasi | menunggu verifikasi, untuk demo antrean admin |
+| `demo.pelapor@jangkau.test` | warga | punya lencana Pelapor; melaporkan 3 berita Pantau sehingga punya tugas di `/konfirmasi` |
+| `demo.org@jangkau.test` | penyalur organisasi | terverifikasi; PIC **Kebakaran Lapas Tangerang** dan **Banjir Sumatera Barat** |
+| `demo.relawan@jangkau.test` | penyalur relawan | terverifikasi; PIC **Angin Puting Beliung Sukabumi** |
+| `demo.kreator@jangkau.test` | penyalur kreator | terverifikasi; PIC kedua **Kebakaran Lapas Tangerang** |
+| `demo.penyalurbaru@jangkau.test` | penyalur relawan | terverifikasi, belum mengajukan PIC — untuk demo alur pengajuan |
+| `demo.yayasanbaru@jangkau.test` | penyalur organisasi | **menunggu verifikasi** dengan 3 dokumen — untuk demo antrean admin |
 | `demo.warga1..5@jangkau.test` | warga | sebagian punya lencana Donatur |
-| `warga1..75@jangkau.test` | warga | pengisi dukungan, supaya ambang 50 like nyata |
+| `warga-001..120@jangkau.test` | warga | pengisi dukungan; id deterministik `md5('warga-N')` |
 
-Data seed: 5 event (2 leaderboard, 2 pantau, 1 terbaru), 8 post, 131 dukungan,
-3 posko tersurvei, 3 penanggung jawab, 8 donasi lunas (Rp14.250.000),
-2 pencairan dengan 4 bukti belanja dan 3 konfirmasi pelapor.
+Data seed: **23 berita** (5 Leaderboard 112/87/64/58/52, 4 Pantau 96/71/60/53,
+14 Terbaru 3–40), 120 profil pemberi dukungan, 2 posko aktif dengan 8 kebutuhan
+dan 5 item stok, Rp12.500.000 donasi lunas (8 baris, 1 tamu), 1 pencairan
+`transferred` Rp2.800.000 dengan 4 bukti belanja (2 diterima, 1 diterima
+sebagian, 1 menunggu), 1 laporan konten, 1 verifikasi pending, 1 pengajuan PIC.
+
+Seed bersifat **reset**: ia mengosongkan tabel domain lalu membangun ulang, karena
+angka dukungan yang tepat tidak mungkin dijamin oleh seed yang menumpuk. Profil,
+akun `auth.users`, dan `app_settings` tidak disentuh.
 
 ---
 
@@ -446,10 +463,11 @@ Foto struk (`receipts/demo/*.webp`) dibuat sendiri oleh tim dan ditandai
 | `bun run dev` | web + api bersamaan |
 | `bun run typecheck` | tsc di semua workspace |
 | `bun run build` | build web (Pages) |
-| `bun run db:push` | terapkan migrasi inkremental `0003` → `0004` (aman diulang) |
+| `bun run db:push` | terapkan migrasi inkremental `0003` → `0005` (aman diulang) |
 | `bun run db:reset` | bangun ulang skema dari `0002` — **menghapus seluruh data** |
 | `bun run db:seed` | isi data demo (idempoten) |
 | `bun run db:types` | regenerasi `packages/db/src/database.types.ts` |
+| `bun run db:test` | uji penerimaan skema v1.1 (`uji-v1.1.sql`), **selalu di-rollback** |
 
 ---
 
@@ -469,7 +487,10 @@ Foto struk (`receipts/demo/*.webp`) dibuat sendiri oleh tim dan ditandai
 | `/saya` | login | Profil, lencana, status verifikasi penyalur |
 | `/dashboard` | login | Dasbor penyalur: dokumen verifikasi, pengajuan PIC, profil |
 | `/admin` | admin | Antrean verifikasi, pengajuan PIC, laporan konten |
-| `/masuk`, `/daftar` | publik | Email/password + Google; pilih tipe akun |
+| `/masuk`, `/daftar` | publik | Layar pembuka typewriter, Google + email; pemilih tipe akun dua langkah |
+| `/cari` | publik | Semua laporan versi layar penuh, filter bagian lewat URL |
+| `/penyalur/:id` | publik | Angka penyalur, posko dikelola, bukti belanja |
+| `/posko/:id` | publik | Kebutuhan, stok, dan progres satu posko |
 
 ## Alur inti
 
@@ -508,6 +529,10 @@ Unggah post + GPS → AI klasifikasi & cek duplikat → event digabung atau dibu
 | i18n ID/EN + pemilih bahasa & tema (tersimpan di cookie + akun) | jalan |
 | Deploy produksi: Pages `jangkau-c5x.pages.dev`, Worker `jangkau-api` | jalan |
 | Model AI produk `cb/deepseek-v4.1-flash` (reasoning; 1500 token keluaran, timeout 30 s, retry) | jalan |
+| Skema v1.1: Pantau selalu ≥ ambang, dukungan terkunci di Pantau, podium berperingkat | jalan |
+| Landing sembilan bagian, intro typewriter, pemilih tipe akun dua langkah | jalan |
+| `/cari`, `/penyalur/:id`, `/posko/:id` | jalan |
+| Font self-host (Bricolage Grotesque + Plus Jakarta Sans, ~69 KB), motif megamendung sebagai CSS mask | jalan |
 
 ## Keterbatasan yang disengaja
 

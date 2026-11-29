@@ -1,0 +1,286 @@
+/**
+ * Kartu event (design.md §5.2) dan kartu podium (§5.7).
+ *
+ * Satu kartu dipakai di rak, grid, dan sidebar, jadi lebarnya mengikuti wadah
+ * (container query) bukan lebar layar. Foto wajib 16:9; bila tidak ada, dipakai
+ * bidang `--surface-2` bermotif dengan ikon jenis bencana — bukan kotak kosong.
+ */
+import { Link } from "react-router";
+
+import type { FeedItem, LeaderboardItem, PantauItem } from "~/features/feed/api";
+import { formatNumber, formatRegion, formatRupiah, relativeTime } from "~/shared/lib/format";
+import { Badge } from "~/shared/ui/badge";
+import { Megamendung } from "~/shared/ui/megamendung";
+
+const SECTION_TONE = {
+  leaderboard: "leaderboard",
+  pantau: "pantau",
+  terbaru: "terbaru",
+} as const;
+
+const SECTION_LABEL = {
+  leaderboard: "Leaderboard",
+  pantau: "Pantau",
+  terbaru: "Terbaru",
+} as const;
+
+/** Ikon garis 24 px per jenis bencana, dipakai saat foto tidak tersedia. */
+const DISASTER_ICON: Record<string, string> = {
+  flood: "M3 15c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2M3 19c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2M12 3v6",
+  flash_flood: "M3 15c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2M8 3l-2 6M14 3l-2 6M20 3l-2 6",
+  landslide: "M3 20l6-10 4 5 3-4 5 9H3z",
+  volcanic_eruption: "M6 20l6-12 6 12H6zM12 8V3M9 5l3 1 3-1",
+  earthquake: "M3 12h3l2-5 3 10 2-7 2 2h4",
+  tsunami: "M3 18c3 0 3-3 6-3s3 3 6 3 3-3 6-3M3 12c3 0 3-3 6-3s3 3 6 3 3-3 6-3",
+  fire: "M12 3c3 4 5 6 5 9a5 5 0 11-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3 1-5 1-8z",
+  storm: "M3 8h11a3 3 0 100-3M3 14h13a3 3 0 110 3M8 20l2-4",
+  drought: "M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+  other: "M12 8v5M12 16h.01M12 3a9 9 0 100 18 9 9 0 000-18z",
+};
+
+function DisasterIcon({ type }: { type: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="h-8 w-8 text-subtle"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={DISASTER_ICON[type] ?? DISASTER_ICON.other} />
+    </svg>
+  );
+}
+
+function Cover({
+  url,
+  title,
+  disasterType,
+  badges,
+}: {
+  url: string | null;
+  title: string;
+  disasterType: string;
+  badges: React.ReactNode;
+}) {
+  return (
+    <div className="relative aspect-video w-full overflow-hidden bg-surface-2">
+      {url ? (
+        // Foto adalah bukti: tanpa filter, tanpa teks di atas wajah.
+        <img
+          src={url}
+          alt={`Foto lokasi ${title}`}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <Megamendung
+          opacity={0.05}
+          size={200}
+          className="flex h-full w-full items-center justify-center"
+        >
+          <DisasterIcon type={disasterType} />
+        </Megamendung>
+      )}
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+        <div className="flex flex-wrap gap-1.5">{badges}</div>
+      </div>
+      {url && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 to-transparent"
+        />
+      )}
+    </div>
+  );
+}
+
+function Meta({ children }: { children: React.ReactNode }) {
+  return <span className="flex items-center gap-1.5 text-[13px] text-muted">{children}</span>;
+}
+
+/** Baris dukungan: angka tabular supaya tidak bergoyang saat naik (§3.3). */
+export function SupportRow({
+  likeCount,
+  postCount,
+  poskoCount,
+}: {
+  likeCount: number;
+  postCount: number;
+  poskoCount: number;
+}) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
+      <span className="flex items-center gap-1.5">
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="h-4 w-4 text-brand-text"
+          fill="currentColor"
+        >
+          <path d="M12 20s-7-4.4-7-9a4 4 0 017-2.6A4 4 0 0119 11c0 4.6-7 9-7 9z" />
+        </svg>
+        <strong className="font-semibold tabular-nums text-ink">{formatNumber(likeCount)}</strong>
+        dukungan
+      </span>
+      <span className="tabular-nums">{formatNumber(postCount)} pelapor</span>
+      <span className="tabular-nums">{formatNumber(poskoCount)} posko</span>
+    </div>
+  );
+}
+
+/** Kartu feed biasa: dipakai di rak, grid, dan hasil pencarian. */
+export function EventCard({ event, locale = "id-ID" }: { event: FeedItem; locale?: string }) {
+  return (
+    <article className="@container">
+      <Link
+        to={`/bencana/${event.id}`}
+        className="group block overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface transition-colors hover:border-line-strong"
+      >
+        <Cover
+          url={event.coverUrl}
+          title={event.title}
+          disasterType={event.disasterType}
+          badges={
+            <Badge tone={SECTION_TONE[event.section]} onPhoto>
+              {SECTION_LABEL[event.section]}
+            </Badge>
+          }
+        />
+        <div className="p-4">
+          <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-ink group-hover:text-brand-text">
+            {event.title}
+          </h3>
+          <div className="mt-2 flex flex-col gap-1">
+            <Meta>
+              <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d="M12 21s-7-6-7-11a7 7 0 1114 0c0 5-7 11-7 11z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              {formatRegion(event.region, "Lokasi tidak disebut")}
+            </Meta>
+            <Meta>
+              <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              {relativeTime(event.lastActivityAt, locale)}
+            </Meta>
+          </div>
+          <SupportRow likeCount={event.likeCount} postCount={event.postCount} poskoCount={event.poskoCount} />
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+/** Kartu podium: angka peringkat di plinth, garis tepi warna medali (§5.7). */
+export function PodiumCard({
+  item,
+  locale = "id-ID",
+}: {
+  item: LeaderboardItem;
+  locale?: string;
+}) {
+  const medal =
+    item.rank === 1
+      ? "border-rank-1/60"
+      : item.rank === 2
+        ? "border-rank-2/60"
+        : item.rank === 3
+          ? "border-rank-3/60"
+          : "border-line";
+  const rankColor =
+    item.rank === 1 ? "text-rank-1" : item.rank === 2 ? "text-rank-2" : "text-rank-3";
+
+  return (
+    <article className={`overflow-hidden rounded-[var(--radius-xl)] border-2 bg-surface ${medal}`}>
+      <Link to={`/bencana/${item.id}`} className="block">
+        <Cover
+          url={item.coverUrl}
+          title={item.title}
+          disasterType={item.disasterType}
+          badges={
+            <Badge tone="leaderboard" onPhoto>
+              <span className={`mr-1 tabular-nums ${rankColor}`}>#{item.rank}</span>
+              Leaderboard
+            </Badge>
+          }
+        />
+        <div className="p-4">
+          <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-ink">{item.title}</h3>
+          <p className="mt-1 text-[13px] text-muted">{formatRegion(item.region, "Lokasi tidak disebut")}</p>
+          <SupportRow likeCount={item.likeCount} postCount={item.postCount} poskoCount={item.poskoCount} />
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+/** Kartu Pantau: dukungan tetap tampil, ditambah dana dan progres kebutuhan. */
+export function PantauCard({ item, locale = "id-ID" }: { item: PantauItem; locale?: string }) {
+  return (
+    <article className="@container relative overflow-hidden rounded-[var(--radius-lg)] border border-line bg-surface">
+      {/* Pita merah 3 px: penanda "sudah ditangani", bukan merah aksi. */}
+      <div aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-brand" />
+      <Link to={`/bencana/${item.id}`} className="block pl-[3px]">
+        <Cover
+          url={item.coverUrl}
+          title={item.title}
+          disasterType={item.disasterType}
+          badges={
+            <>
+              <Badge tone="pantau" onPhoto>
+                Pantau
+              </Badge>
+              {item.reachedLeaderboardAt && (
+                <Badge tone="reached" onPhoto>
+                  Lolos Leaderboard
+                </Badge>
+              )}
+            </>
+          }
+        />
+        <div className="p-4">
+          <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-ink">{item.title}</h3>
+          <p className="mt-1 text-[13px] text-muted">{formatRegion(item.region, "Lokasi tidak disebut")}</p>
+          <SupportRow likeCount={item.likeCount} postCount={item.postCount} poskoCount={item.poskoCount} />
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Badge tone="pic">Sudah ada penanggung jawab · {item.picCount}</Badge>
+          </div>
+
+          <div className="mt-3 flex items-baseline justify-between gap-2">
+            <span className="text-[15px] font-semibold tabular-nums text-ink">
+              {formatRupiah(item.totalDonated, locale)}
+            </span>
+            <span className="text-[12px] text-subtle">{formatNumber(item.donorCount)} donatur</span>
+          </div>
+
+          <div className="mt-2">
+            <div
+              className="h-1 w-full overflow-hidden rounded-full bg-surface-3"
+              role="progressbar"
+              aria-valuenow={item.needsFulfilledPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Kebutuhan posko terpenuhi"
+            >
+              <div
+                className="h-full rounded-full bg-brand transition-[width] duration-[var(--t-slow)]"
+                style={{ width: `${Math.min(item.needsFulfilledPct, 100)}%` }}
+              />
+            </div>
+            <p className="mt-1 text-[12px] text-subtle">
+              {item.needsFulfilledPct}% kebutuhan posko terpenuhi
+            </p>
+          </div>
+        </div>
+      </Link>
+    </article>
+  );
+}

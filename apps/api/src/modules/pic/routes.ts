@@ -4,6 +4,7 @@ import { picApplicationSchema } from "@jangkau/shared";
 
 import type { AppEnv } from "../../env.js";
 import { raiseDbError } from "../../shared/db-errors.js";
+import { readThresholdLikes } from "../../shared/settings.js";
 import { badRequest, conflict, forbidden, notFound } from "../../shared/errors.js";
 import { requireAuth, requireVerifiedDistributor } from "../../shared/middleware/auth.js";
 import { adminClient } from "../../shared/supabase.js";
@@ -76,7 +77,9 @@ picRoutes.post("/:id/pic-applications", requireVerifiedDistributor, async (c) =>
       .select("*")
       .single();
 
-    if (error) raiseDbError(error);
+    if (error) {
+      raiseDbError(error, { thresholdLikes: await readThresholdLikes(c.env) });
+    }
     return c.json({ application: data, reapplied: true }, 201);
   }
 
@@ -91,7 +94,7 @@ picRoutes.post("/:id/pic-applications", requireVerifiedDistributor, async (c) =>
     .select("*")
     .single();
 
-  if (error) raiseDbError(error);
+  if (error) raiseDbError(error, { thresholdLikes: await readThresholdLikes(c.env) });
 
   return c.json({ application: data, reapplied: false }, 201);
 });

@@ -12,6 +12,7 @@ import { raiseDbError } from "../../shared/db-errors.js";
 import { badRequest, notFound } from "../../shared/errors.js";
 import { optionalAuth, requireAuth } from "../../shared/middleware/auth.js";
 import { publicUrl } from "../../shared/r2.js";
+import { readThresholdLikes } from "../../shared/settings.js";
 import { adminClient } from "../../shared/supabase.js";
 
 export const eventRoutes = new Hono<AppEnv>();
@@ -39,7 +40,10 @@ type FeedRow = {
   section: FeedSection;
   uploaders: Array<{ id: string; name: string; username: string | null; post_count: number }>;
   posko_count: number;
+  reached_leaderboard_at: string | null;
+  likes_locked: boolean;
 };
+
 
 function toFeedItem(row: FeedRow, env: AppEnv["Bindings"]) {
   return {
@@ -67,8 +71,13 @@ function toFeedItem(row: FeedRow, env: AppEnv["Bindings"]) {
     lastActivityAt: row.last_activity_at,
     uploaders: row.uploaders ?? [],
     hasPersonInCharge: row.approved_pic_count > 0,
+    reachedLeaderboardAt: row.reached_leaderboard_at,
+    // Berita Pantau selalu pernah melewati ambang; UI memakainya untuk
+    // menampilkan lencana "Lolos Leaderboard" dan mengunci tombol dukungan.
+    likesLocked: row.likes_locked,
   };
 }
+
 
 /**
  * Feed terpaginasi. Guest boleh membaca; kalau ada token, setiap item
@@ -88,7 +97,7 @@ eventRoutes.get("/", optionalAuth, async (c) => {
   let query = admin
     .from("v_event_feed")
     .select(
-      "id, title, disaster_type, summary, status, lat, lng, village, district, regency, province, radius_m, severity, like_count, post_count, approved_pic_count, cover_media_key, first_reported_at, last_activity_at, section, uploaders, posko_count",
+      "id, title, disaster_type, summary, status, lat, lng, village, district, regency, province, radius_m, severity, like_count, post_count, approved_pic_count, cover_media_key, first_reported_at, last_activity_at, section, uploaders, posko_count, reached_leaderboard_at, likes_locked",
     )
     .order("last_activity_at", { ascending: false })
     .order("id", { ascending: false })
@@ -128,6 +137,126 @@ eventRoutes.get("/", optionalAuth, async (c) => {
   return c.json({
     items: page.map((row) => ({ ...toFeedItem(row, c.env), likedByMe: likedIds.has(row.id) })),
     nextCursor: hasMore && last ? encodeCursor({ at: last.last_activity_at, id: last.id }) : null,
+    thresholdLikes: await readThresholdLikes(c.env),
+  });
+});
+
+/**
+ * Bentuk ringkas untuk kartu podium dan kartu Pantau.
+ *
+ * Sengaja bukan `toFeedItem`: `v_leaderboard` dan `v_event_pantau` tidak memuat
+ * koordinat, tingkat keparahan, atau ringkasan, dan mengarang nilai untuk kolom
+ * yang tidak ada lebih buruk daripada tidak mengirimnya.
+ */
+type BoardCardSource = {
+  id: string;
+  title: string;
+  disaster_type: string;
+  village: string | null;
+  district: string | null;
+  regency: string | null;
+  province: string | null;
+  like_count: number;
+  post_count: number;
+  posko_count: number;
+  cover_media_key: string | null;
+  first_reported_at: string;
+  last_activity_at: string;
+  uploaders: FeedRow["uploaders"] | null;
+};
+
+function toBoardCard(row: BoardCardSource, env: AppEnv["Bindings"]) {
+  return {
+    id: row.id,
+    title: row.title,
+    disasterType: row.disaster_type,
+    region: {
+      village: row.village,
+      district: row.district,
+      regency: row.regency,
+      province: row.province,
+    },
+    likeCount: row.like_count,
+    postCount: row.post_count,
+    poskoCount: row.posko_count,
+    coverUrl: publicUrl(env, row.cover_media_key),
+    firstReportedAt: row.first_reported_at,
+    lastActivityAt: row.last_activity_at,
+    uploaders: row.uploaders ?? [],
+  };
+}
+
+/**
+ * Podium Leaderboard (design.md §4.3.E).
+ *
+ * Peringkat dihitung database di `v_leaderboard` (urut dukungan, seri diurut
+ * aktivitas terbaru — PRD LIKE-02). Menghitung peringkat di klien akan membuat
+ * nomor berubah saat daftar dipotong `limit`, dan itu terlihat di layar.
+ *
+ * Didaftarkan SEBELUM `/:id`, karena Hono mencocokkan rute sesuai urutan.
+ */
+eventRoutes.get("/leaderboard", async (c) => {
+  const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 10) || 10, 1), 50);
+  const admin = adminClient(c.env);
+
+  const { data, error } = await admin
+    .from("v_leaderboard")
+    .select(
+      "rank, id, title, disaster_type, village, district, regency, province, like_count, post_count, posko_count, cover_media_key, first_reported_at, last_activity_at, uploaders",
+    )
+    .order("rank", { ascending: true })
+    .limit(limit);
+
+  if (error) raiseDbError(error);
+
+  const rows = (data ?? []) as unknown as Array<BoardCardSource & { rank: number }>;
+
+  return c.json({
+    items: rows.map((row) => ({ ...toBoardCard(row, c.env), rank: row.rank })),
+    thresholdLikes: await readThresholdLikes(c.env),
+  });
+});
+
+/**
+ * Kartu Pantau (design.md §4.3.F): dana terkumpul, jumlah donatur, dan progres
+ * kebutuhan. Dukungan selalu ≥ ambang karena dijaga constraint database, bukan
+ * karena disaring di sini — menyaring di API akan menyembunyikan pelanggaran
+ * data alih-alih menunjukkannya.
+ */
+eventRoutes.get("/pantau", async (c) => {
+  const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 6) || 6, 1), 50);
+  const admin = adminClient(c.env);
+
+  const { data, error } = await admin
+    .from("v_event_pantau")
+    .select(
+      "id, title, disaster_type, village, district, regency, province, like_count, post_count, posko_count, approved_pic_count, cover_media_key, first_reported_at, last_activity_at, uploaders, reached_leaderboard_at, total_donated, donor_count, needs_fulfilled_pct",
+    )
+    .order("last_activity_at", { ascending: false })
+    .limit(limit);
+
+  if (error) raiseDbError(error);
+
+  const rows = (data ?? []) as unknown as Array<
+    BoardCardSource & {
+      approved_pic_count: number;
+      reached_leaderboard_at: string | null;
+      total_donated: number | string | null;
+      donor_count: number | null;
+      needs_fulfilled_pct: number | null;
+    }
+  >;
+
+  return c.json({
+    items: rows.map((row) => ({
+      ...toBoardCard(row, c.env),
+      picCount: row.approved_pic_count,
+      reachedLeaderboardAt: row.reached_leaderboard_at,
+      totalDonated: Number(row.total_donated ?? 0),
+      donorCount: Number(row.donor_count ?? 0),
+      needsFulfilledPct: Number(row.needs_fulfilled_pct ?? 0),
+    })),
+    thresholdLikes: await readThresholdLikes(c.env),
   });
 });
 
@@ -193,6 +322,7 @@ eventRoutes.get("/:id", optionalAuth, async (c) => {
   return c.json({
     event: toFeedItem(event as FeedRow, c.env),
     likedByMe: Boolean(likesResult.data),
+    thresholdLikes: await readThresholdLikes(c.env),
     personInCharge: (picsResult.data ?? []).map((pic) => ({
       assignmentId: pic.pic_assignment_id,
       distributorId: pic.distributor_id,
@@ -271,7 +401,7 @@ eventRoutes.post("/:id/like", requireAuth, async (c) => {
     .from("event_likes")
     .upsert({ event_id: id, profile_id: user.id }, { onConflict: "event_id,profile_id", ignoreDuplicates: true });
 
-  if (error) raiseDbError(error);
+  if (error) raiseDbError(error, { thresholdLikes: await readThresholdLikes(c.env) });
 
   return c.json(await likeState(c.env, id, user.id));
 });
@@ -287,7 +417,11 @@ eventRoutes.delete("/:id/like", requireAuth, async (c) => {
     .eq("event_id", id)
     .eq("profile_id", user.id);
 
-  if (error) raiseDbError(error);
+  if (error) {
+    // Ambang dibaca hanya saat gagal: pesan "turun di bawah 50" butuh angka
+    // yang benar-benar berlaku, dan jalur sukses tidak perlu query tambahan.
+    raiseDbError(error, { thresholdLikes: await readThresholdLikes(c.env) });
+  }
 
   return c.json(await likeState(c.env, id, user.id));
 });
@@ -296,7 +430,7 @@ async function likeState(env: AppEnv["Bindings"], eventId: string, profileId: st
   const admin = adminClient(env);
 
   const [{ data: event, error: eventError }, { data: mine, error: likeError }] = await Promise.all([
-    admin.from("v_event_feed").select("like_count, section").eq("id", eventId).maybeSingle(),
+    admin.from("v_event_feed").select("like_count, section, likes_locked").eq("id", eventId).maybeSingle(),
     admin
       .from("event_likes")
       .select("event_id")
@@ -309,7 +443,12 @@ async function likeState(env: AppEnv["Bindings"], eventId: string, profileId: st
   if (likeError) raiseDbError(likeError);
   if (!event) throw notFound("Berita bencana tidak ditemukan");
 
-  return { likeCount: event.like_count, section: event.section, likedByMe: Boolean(mine) };
+  return {
+    likeCount: event.like_count,
+    section: event.section,
+    likesLocked: event.likes_locked,
+    likedByMe: Boolean(mine),
+  };
 }
 
 /** Lapor konten palsu, duplikat, atau tidak relevan. Masuk antrean admin. */

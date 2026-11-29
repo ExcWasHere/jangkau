@@ -16,7 +16,8 @@
     "deploy": "bun run --filter @jangkau/web deploy",
     "db:push": "bun run --filter @jangkau/db push",
     "db:seed": "bun run --filter @jangkau/db seed",
-    "db:types": "bun run --filter @jangkau/db types"
+    "db:types": "bun run --filter @jangkau/db types",
+    "db:test": "bun run --filter @jangkau/db test"
   },
   "devDependencies": {
     "typescript": "5.9.3"

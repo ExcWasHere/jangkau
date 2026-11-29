@@ -92,7 +92,7 @@ export function ThankYouFlow({
               <dt className="text-muted">{t("donate.orderId")}</dt>
               <dd className="font-mono">{donation.orderId}</dd>
               <dt className="text-muted">{t("donate.method")}</dt>
-              <dd className="uppercase">QRIS{provider === "mock" ? " · simulasi" : ""}</dd>
+              <dd>QRIS{provider === "mock" ? " · simulasi" : ""}</dd>
               <dt className="text-muted">{t("donate.status")}</dt>
               <dd className="text-ok">{t("donate.paid")}</dd>
             </dl>
@@ -160,7 +160,7 @@ export function SimulatePayButton({
 
   return (
     <div className="rounded-xl border border-warn/40 bg-warn/10 p-4">
-      <p className="text-[12px] font-bold tracking-wide text-warn uppercase">
+      <p className="text-[12px] font-semibold text-warn">
         {t("donate.simulateTitle")}
       </p>
       <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("donate.simulateBody")}</p>

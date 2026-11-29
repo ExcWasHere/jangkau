@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "push": "bun run scripts/apply.ts migrations/0003_offline_and_merge_review.sql migrations/0004_location_source.sql",
-    "reset": "bun run scripts/apply.ts migrations/0002_community_feed.sql migrations/0003_offline_and_merge_review.sql migrations/0004_location_source.sql",
+    "push": "bun run scripts/apply.ts migrations/0003_offline_and_merge_review.sql migrations/0004_location_source.sql migrations/0005_leaderboard_lock.sql",
+    "reset": "bun run scripts/apply.ts migrations/0002_community_feed.sql migrations/0003_offline_and_merge_review.sql migrations/0004_location_source.sql migrations/0005_leaderboard_lock.sql",
     "seed": "bun run scripts/apply.ts seeds/demo.sql",
     "types": "bun run scripts/types.ts",
+    "test": "bun run scripts/test.ts",
     "typecheck": "tsc --noEmit --project tsconfig.json"
   },
   "devDependencies": {
