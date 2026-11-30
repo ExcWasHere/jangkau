@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 
+import { useSignOut } from "~/features/auth/session";
 import { useT, type DictKey } from "~/i18n";
 import { Megamendung } from "~/shared/ui/megamendung";
 import { PreferencesInline } from "./preferences";
@@ -36,6 +37,7 @@ export function MobileMenu({
   onBack?: () => void;
 }) {
   const { t } = useT();
+  const { signOut, busy: signingOut } = useSignOut();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -154,6 +156,22 @@ export function MobileMenu({
               >
                 {signedIn ? t("nav.upload") : t("nav.signIn")}
               </Link>
+              {signedIn ? (
+                <button
+                  type="button"
+                  disabled={signingOut}
+                  onClick={() => {
+                    onClose();
+                    void signOut();
+                  }}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-line-strong text-[15px] font-semibold text-muted transition-colors hover:border-danger/50 hover:text-danger disabled:opacity-45"
+                >
+                  <svg aria-hidden viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M15 17l5-5-5-5M20 12H9M12 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6" />
+                  </svg>
+                  {t("nav.signOut")}
+                </button>
+              ) : null}
             </div>
           </nav>
         </div>

@@ -1,32 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
 
 import type { DistributorLabel } from "@jangkau/shared";
 
+import { fetchDashboard, type DashboardSummary } from "~/features/dashboard/api";
 import { useSession } from "~/features/auth/session";
-import {
-  DOC_KIND_LABEL_KEY,
-  applyAsPic,
-  createDistributor,
-  fetchDistributorMe,
-  fetchMyAssignments,
-  submitVerification,
-  updateDistributor,
-  uploadVerificationDocument,
-  withdrawPicApplication,
-  type DistributorMe,
-  type PicAssignment,
-} from "~/features/distributor/api";
+import { RequireAuth } from "~/features/auth/guards";
 import { translatorFromMatches, useT, type DictKey } from "~/i18n";
+import { INTL_LOCALE } from "~/i18n/config";
 import { ApiError } from "~/shared/api/client";
 import { AppShell } from "~/shared/layout/app-shell";
+import { formatNumber, formatRupiah, relativeTime } from "~/shared/lib/format";
+import { Badge } from "~/shared/ui/badge";
 import { Skeleton } from "~/shared/ui/skeleton";
-import { useToast } from "~/shared/ui/toast";
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = translatorFromMatches(matches);
-  return [{ title: `${t("dashboard.title")} — ${t("meta.eventTitleSuffix")}` }];
+  return [{ title: `${t("dash.title")} — ${t("meta.eventTitleSuffix")}` }];
 }
 
 const LABEL_KEYS: Record<DistributorLabel, DictKey> = {
@@ -35,19 +26,12 @@ const LABEL_KEYS: Record<DistributorLabel, DictKey> = {
   creator: "auth.labelCreator",
 };
 
-const STATUS_KEYS: Record<string, DictKey> = {
+const VERIFICATION_KEYS: Record<string, DictKey> = {
   unverified: "account.verificationUnverified",
   pending: "account.verificationPending",
   verified: "account.verificationVerified",
   rejected: "account.verificationRejected",
   suspended: "account.verificationSuspended",
-};
-
-const DOC_STATE_KEYS: Record<string, DictKey> = {
-  missing: "dashboard.docMissing",
-  pending: "dashboard.docPending",
-  approved: "dashboard.docApproved",
-  rejected: "dashboard.docRejected",
 };
 
 const ASSIGNMENT_KEYS: Record<string, DictKey> = {
@@ -57,480 +41,408 @@ const ASSIGNMENT_KEYS: Record<string, DictKey> = {
   revoked: "dashboard.assignmentRevoked",
 };
 
+/** Satu kartu angka. Label di atas, nilai besar di bawah — dibaca sekilas. */
+function Stat({
+  label,
+  value,
+  hint,
+  tone = "default",
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: "default" | "brand" | "warn" | "ok";
+}) {
+  const color =
+    tone === "brand"
+      ? "text-brand-text"
+      : tone === "warn"
+        ? "text-warn"
+        : tone === "ok"
+          ? "text-ok"
+          : "text-ink";
+
+  return (
+    <div className="flex flex-col gap-1 rounded-[var(--radius-lg)] border border-line bg-surface p-4 transition-colors hover:border-line-strong">
+      <span className="text-[12px] font-semibold text-subtle">{label}</span>
+      <span className={`text-[24px] font-bold leading-none tabular-nums ${color}`}>{value}</span>
+      {hint ? <span className="text-[12px] text-muted">{hint}</span> : null}
+    </div>
+  );
+}
+
+function Panel({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-[var(--radius-md)] border border-dashed border-line-strong px-4 py-6 text-[13px] leading-relaxed text-muted">
+      {children}
+    </p>
+  );
+}
+
 function DashboardBody() {
-  const { t } = useT();
-  const toast = useToast();
-  const { token } = useSession();
+  const { t, locale } = useT();
+  const intl = INTL_LOCALE[locale];
+  const { token, ready } = useSession();
 
-  const [state, setState] = useState<DistributorMe | null>(null);
-  const [assignments, setAssignments] = useState<PicAssignment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [data, setData] = useState<DashboardSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const reload = useCallback(async () => {
-    if (!token) return;
-    setLoading(true);
-    try {
-      const [me, mine] = await Promise.all([fetchDistributorMe(token), fetchMyAssignments(token)]);
-      setState(me);
-      setAssignments(mine.items);
-      setError(null);
-    } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : t("common.loadFailed"));
-    } finally {
-      setLoading(false);
-    }
-  }, [token, t]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  async function run(key: string, action: () => Promise<unknown>, success: string) {
-    setBusy(key);
-    try {
-      await action();
-      toast.push(success, "success");
-      await reload();
-    } catch (cause) {
-      toast.push(cause instanceof ApiError ? cause.message : t("common.loadFailed"), "error");
-    } finally {
-      setBusy(null);
+    if (!token) {
+      setLoading(!ready);
+      return;
     }
-  }
 
-  if (loading && !state) {
+    let active = true;
+    setLoading(true);
+
+    fetchDashboard(token)
+      .then((summary) => {
+        if (!active) return;
+        setData(summary);
+        setError(null);
+      })
+      .catch((cause) => {
+        if (!active) return;
+        setError(cause instanceof ApiError ? cause.message : t("common.loadFailed"));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [ready, token, t]);
+
+  if (loading) {
     return (
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-4 w-80" />
-        <Skeleton className="mt-4 h-40 w-full" />
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-24" />
+          ))}
+        </div>
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
 
-  if (error) {
+  if (error || !data) {
     return (
-      <p className="rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-warn">
-        {error}
-      </p>
+      <div className="rounded-[var(--radius-lg)] border border-danger/40 bg-danger-soft px-5 py-6">
+        <p className="text-[14px] text-danger">{error ?? t("common.loadFailed")}</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-3 text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
+        >
+          {t("common.retry")}
+        </button>
+      </div>
     );
   }
 
-  if (!state?.distributor) return <CreateProfile onCreated={reload} />;
-
-  const profile = state.distributor;
-  const verification = state.verification;
+  const roleLabel =
+    data.role === "admin"
+      ? t("dash.roleAdmin")
+      : data.role === "distributor"
+        ? t("dash.roleDistributor")
+        : t("dash.roleResident");
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[26px] font-bold">{t("dashboard.title")}</h1>
-        <p className="text-[13px] text-muted">{t("dashboard.intro")}</p>
-      </header>
-
-      <section
-        aria-labelledby="verifikasi"
-        className="rounded-xl border border-line bg-surface p-5"
-      >
-        <div className="flex flex-wrap items-baseline gap-2">
-          <h2 id="verifikasi" className="text-[17px] font-semibold">
-            {t("dashboard.verificationTitle")}
-          </h2>
-          <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-muted">
-            {t(LABEL_KEYS[profile.label])}
-          </span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-              profile.verification_status === "verified"
-                ? "bg-ok/10 text-ok"
-                : profile.verification_status === "rejected"
-                  ? "bg-danger/10 text-danger"
-                  : "bg-warn/10 text-warn"
-            }`}
-          >
-            {t(STATUS_KEYS[profile.verification_status] ?? "account.verificationUnverified")}
-          </span>
+      {/* ------------------------------------------------------------- kepala */}
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
+              {t("dash.greeting", { name: data.user.displayName })}
+            </h1>
+            <Badge tone={data.role === "admin" ? "verified" : data.role === "distributor" ? "pantau" : "badge"}>
+              {roleLabel}
+            </Badge>
+          </div>
+          <p className="text-[14px] text-muted">{t("dash.subtitle")}</p>
         </div>
 
-        <p className="mt-2 text-[13px] text-muted">
-          {profile.verification_status === "verified"
-            ? t("dashboard.verifiedNote")
-            : profile.verification_status === "pending"
-              ? t("dashboard.pendingNote")
-              : profile.rejection_reason
-                ? t("dashboard.rejectionNote", { reason: profile.rejection_reason })
-                : null}
-        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/unggah"
+            className="flex h-11 items-center rounded-[var(--radius-md)] bg-brand px-5 text-[14px] font-semibold text-[var(--color-brand-fg)] transition-colors hover:bg-brand-strong"
+          >
+            {t("dash.quickUpload")}
+          </Link>
+          <Link
+            to={data.role === "admin" ? "/admin" : "/cari"}
+            className="flex h-11 items-center rounded-[var(--radius-md)] border border-line-strong px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-surface-2"
+          >
+            {data.role === "admin" ? t("dash.quickAdmin") : t("dash.quickBrowse")}
+          </Link>
+        </div>
+      </header>
 
-        <h3 className="mt-4 text-[13px] font-semibold">{t("dashboard.requiredDocs")}</h3>
-        <ul className="mt-2 flex flex-col divide-y divide-line">
-          {(verification?.required ?? []).map((item) => {
-            const doc = state.documents.find((row) => row.kind === item.kind);
-            const canUpload = profile.verification_status !== "verified";
+      {/* --------------------------------------------------------- angka utama */}
+      {data.role === "distributor" ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat
+            label={t("dash.statBalance")}
+            value={formatRupiah(data.distributor.totals.balance, intl)}
+            tone="brand"
+          />
+          <Stat label={t("dash.statRaised")} value={formatRupiah(data.distributor.totals.totalIn, intl)} />
+          <Stat
+            label={t("dash.statHandled")}
+            value={formatNumber(data.distributor.totals.assignmentCount, intl)}
+          />
+          <Stat label={t("dash.statDonors")} value={formatNumber(data.distributor.totals.donationCount, intl)} />
+        </div>
+      ) : data.role === "admin" ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat
+            label={t("dash.adminVerifications")}
+            value={formatNumber(data.admin.pendingVerifications, intl)}
+            tone={data.admin.pendingVerifications > 0 ? "warn" : "ok"}
+          />
+          <Stat
+            label={t("dash.adminPic")}
+            value={formatNumber(data.admin.pendingPicApplications, intl)}
+            tone={data.admin.pendingPicApplications > 0 ? "warn" : "ok"}
+          />
+          <Stat
+            label={t("dash.adminContentReports")}
+            value={formatNumber(data.admin.openContentReports, intl)}
+            tone={data.admin.openContentReports > 0 ? "warn" : "ok"}
+          />
+          <Stat
+            label={t("dash.adminDisbursements")}
+            value={formatNumber(data.admin.pendingDisbursements, intl)}
+            tone={data.admin.pendingDisbursements > 0 ? "warn" : "ok"}
+          />
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label={t("dash.statReports")} value={formatNumber(data.reporter.postCount, intl)} />
+          <Stat label={t("dash.statDonations")} value={formatRupiah(data.donor.totalDonated, intl)} tone="brand" />
+          <Stat
+            label={t("dash.statConfirmations")}
+            value={formatNumber(data.reporter.pendingConfirmations, intl)}
+            tone={data.reporter.pendingConfirmations > 0 ? "warn" : "ok"}
+          />
+          <Stat label={t("dash.statBadges")} value={formatNumber(data.user.badges.length, intl)} />
+        </div>
+      )}
 
-            return (
-              <li key={item.kind} className="flex flex-wrap items-center gap-3 py-2.5">
-                <span className="min-w-0 flex-1 text-[14px]">
-                  {t(DOC_KIND_LABEL_KEY[item.kind])}
-                </span>
-                <span
-                  className={`text-[12px] font-semibold ${
-                    item.state === "approved"
-                      ? "text-ok"
-                      : item.state === "rejected"
-                        ? "text-danger"
-                        : item.state === "pending"
-                          ? "text-warn"
-                          : "text-muted"
-                  }`}
-                >
-                  {t(DOC_STATE_KEYS[item.state] ?? "dashboard.docMissing")}
-                </span>
-
-                {canUpload ? (
-                  <label className="cursor-pointer rounded-lg border border-line px-3 py-1 text-[12px] font-semibold hover:border-brand-line">
-                    {busy === item.kind
-                      ? t("dashboard.uploading")
-                      : doc
-                        ? t("dashboard.replaceDoc")
-                        : t("dashboard.uploadDoc")}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,application/pdf"
-                      className="sr-only"
-                      disabled={busy !== null}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (!file || !token) return;
-                        void run(
-                          item.kind,
-                          () => uploadVerificationDocument(token, { kind: item.kind, file }),
-                          t("dashboard.saved"),
-                        );
-                      }}
-                    />
-                  </label>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-
-        {verification?.canSubmit ? (
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() =>
-              token &&
-              void run("submit", () => submitVerification(token), t("dashboard.submitted"))
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* ---------------------------------------------------- laporan saya */}
+          <Panel
+            title={t("dash.myReports")}
+            action={
+              <Link to="/cari" className="text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline">
+                {t("dash.viewAll")}
+              </Link>
             }
-            className="mt-4 rounded-lg bg-brand px-4 py-2 text-[14px] font-semibold text-white disabled:opacity-50"
           >
-            {t("dashboard.submitVerification")}
-          </button>
-        ) : verification && verification.missing.length > 0 ? (
-          <p className="mt-4 text-[12px] text-muted">{t("dashboard.submitBlocked")}</p>
-        ) : null}
-      </section>
+            {data.reporter.posts.length === 0 ? (
+              <Empty>{t("dash.myReportsEmpty")}</Empty>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {data.reporter.posts.map((post) => (
+                  <li key={post.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={`/bencana/${post.eventId}`}
+                        className="text-[14px] font-semibold text-ink hover:text-brand-text"
+                      >
+                        {post.eventTitle ?? t("common.locationUnknown")}
+                      </Link>
+                      {post.needsReview ? <Badge tone="simulated">{t("dash.needsReview")}</Badge> : null}
+                      <span className="ml-auto text-[12px] text-subtle">
+                        {relativeTime(post.createdAt, intl)}
+                      </span>
+                    </div>
+                    <p className="line-clamp-2 text-[13px] leading-relaxed text-muted">{post.excerpt}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
 
-      <section aria-labelledby="pengajuan">
-        <h2 id="pengajuan" className="text-[17px] font-semibold">
-          {t("dashboard.assignmentsTitle")}
-        </h2>
+          {/* ---------------------------------------------------- donasi saya */}
+          <Panel title={t("dash.myDonations")}>
+            {data.donor.donations.length === 0 ? (
+              <Empty>{t("dash.myDonationsEmpty")}</Empty>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {data.donor.donations.map((donation) => (
+                  <li key={donation.id} className="flex flex-wrap items-baseline gap-2 py-3 first:pt-0 last:pb-0">
+                    <span className="text-[14px] font-semibold tabular-nums text-ink">
+                      {formatRupiah(donation.amount, intl)}
+                    </span>
+                    <Link
+                      to={`/bencana/${donation.eventId}`}
+                      className="min-w-0 truncate text-[13px] text-muted hover:text-ink"
+                    >
+                      {donation.eventTitle ?? t("common.locationUnknown")}
+                    </Link>
+                    <span className="ml-auto text-[12px] text-subtle">
+                      {donation.paidAt
+                        ? relativeTime(donation.paidAt, intl)
+                        : t(`donate.${donation.status === "pending" ? "waiting" : "failed"}` as DictKey)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
 
-        {assignments.length === 0 ? (
-          <p className="mt-2 rounded-xl border border-dashed border-line px-4 py-6 text-[13px] text-muted">
-            {t("dashboard.assignmentsEmpty")}
-          </p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-3">
-            {assignments.map((assignment) => (
-              <li key={assignment.id} className="rounded-xl border border-line bg-surface p-4">
-                <div className="flex flex-wrap items-baseline gap-2">
-                  <Link
-                    to={`/bencana/${assignment.event_id}`}
-                    className="text-[15px] font-semibold hover:underline"
-                  >
-                    {assignment.disaster_events?.title ?? assignment.event_id}
-                  </Link>
-                  <span className="rounded-full bg-canvas px-2 py-0.5 text-[11px] font-semibold text-muted">
-                    {t(ASSIGNMENT_KEYS[assignment.status] ?? "dashboard.assignmentApplied")}
-                  </span>
-                </div>
-                {assignment.pitch ? (
-                  <p className="mt-1 text-[13px] text-muted">{assignment.pitch}</p>
-                ) : null}
-                {assignment.review_note ? (
-                  <p className="mt-1 text-[12px] text-danger">
-                    {t("dashboard.rejectionNote", { reason: assignment.review_note })}
-                  </p>
-                ) : null}
-
-                {assignment.status === "applied" && token ? (
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() =>
-                      void run(
-                        assignment.id,
-                        () => withdrawPicApplication(token, assignment.event_id),
-                        t("dashboard.saved"),
-                      )
-                    }
-                    className="mt-2 text-[12px] font-semibold text-muted underline"
-                  >
-                    {t("dashboard.withdraw")}
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <ProfileEditor profile={profile} onSaved={reload} />
-    </div>
-  );
-}
-
-function CreateProfile({ onCreated }: { onCreated: () => Promise<void> }) {
-  const { t } = useT();
-  const toast = useToast();
-  const { token } = useSession();
-
-  const [label, setLabel] = useState<DistributorLabel>("volunteer");
-  const [displayName, setDisplayName] = useState("");
-  const [bio, setBio] = useState("");
-  const [homeCity, setHomeCity] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
-  const [socialUrl, setSocialUrl] = useState("");
-  const [followerCount, setFollowerCount] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!token) return;
-    setBusy(true);
-    try {
-      await createDistributor(token, {
-        label,
-        displayName,
-        bio: bio || undefined,
-        homeCity: homeCity || undefined,
-        contactPhone: contactPhone || undefined,
-        socialUrl: socialUrl || undefined,
-        followerCount: followerCount ? Number(followerCount) : undefined,
-      });
-      toast.push(t("dashboard.saved"), "success");
-      await onCreated();
-    } catch (cause) {
-      toast.push(cause instanceof ApiError ? cause.message : t("common.loadFailed"), "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-[24px] font-bold">{t("dashboard.notDistributorTitle")}</h1>
-        <p className="max-w-[640px] text-[13px] leading-relaxed text-muted">
-          {t("dashboard.notDistributorBody")}
-        </p>
-      </header>
-
-      <form
-        onSubmit={onSubmit}
-        className="mx-auto flex w-full max-w-[560px] flex-col gap-4 rounded-xl border border-line bg-surface p-5"
-      >
-        <h2 className="text-[16px] font-semibold">{t("dashboard.createTitle")}</h2>
-
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-[13px] font-semibold">{t("dashboard.labelLegend")}</legend>
-          {(
-            [
-              ["organization", "auth.labelOrganization", "auth.labelOrganizationHint"],
-              ["volunteer", "auth.labelVolunteer", "auth.labelVolunteerHint"],
-              ["creator", "auth.labelCreator", "auth.labelCreatorHint"],
-            ] as const
-          ).map(([value, titleKey, hintKey]) => (
-            <label
-              key={value}
-              className={`cursor-pointer rounded-lg border px-3 py-2 ${
-                label === value ? "border-brand bg-brand-soft" : "border-line"
-              }`}
-            >
-              <input
-                type="radio"
-                name="label"
-                value={value}
-                checked={label === value}
-                onChange={() => setLabel(value)}
-                className="sr-only"
-              />
-              <span className="block text-[14px] font-semibold">{t(titleKey)}</span>
-              <span className="block text-[12px] text-muted">{t(hintKey)}</span>
-            </label>
-          ))}
-        </fieldset>
-
-        <label className="flex flex-col gap-1 text-[13px] font-semibold">
-          {t("dashboard.displayName")}
-          <input
-            required
-            minLength={3}
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1 text-[13px] font-semibold">
-          {t("dashboard.bio")}
-          <textarea
-            rows={3}
-            maxLength={600}
-            value={bio}
-            onChange={(event) => setBio(event.target.value)}
-            className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-          />
-        </label>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-[13px] font-semibold">
-            {t("dashboard.homeCity")}
-            <input
-              value={homeCity}
-              onChange={(event) => setHomeCity(event.target.value)}
-              className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-[13px] font-semibold">
-            {t("dashboard.contactPhone")}
-            <input
-              value={contactPhone}
-              onChange={(event) => setContactPhone(event.target.value)}
-              className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-[13px] font-semibold">
-            {t("dashboard.socialUrl")}
-            <input
-              type="url"
-              value={socialUrl}
-              onChange={(event) => setSocialUrl(event.target.value)}
-              placeholder="https://instagram.com/…"
-              className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-[13px] font-semibold">
-            {t("dashboard.followerCount")}
-            <input
-              type="number"
-              min={0}
-              value={followerCount}
-              onChange={(event) => setFollowerCount(event.target.value)}
-              className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-            />
-          </label>
+          {/* ------------------------------------------- penugasan (penyalur) */}
+          {data.role === "distributor" ? (
+            <Panel title={t("dash.assignmentsTitle")}>
+              {data.distributor.assignments.length === 0 ? (
+                <Empty>{t("dash.assignmentsEmpty")}</Empty>
+              ) : (
+                <ul className="flex flex-col divide-y divide-line">
+                  {data.distributor.assignments.map((assignment) => (
+                    <li key={assignment.id} className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0">
+                      <Link
+                        to={`/bencana/${assignment.eventId}`}
+                        className="min-w-0 truncate text-[14px] font-semibold text-ink hover:text-brand-text"
+                      >
+                        {assignment.eventTitle ?? t("common.locationUnknown")}
+                      </Link>
+                      <Badge tone={assignment.status === "approved" ? "pantau" : "badge"}>
+                        {t(ASSIGNMENT_KEYS[assignment.status] ?? "dashboard.assignmentApplied")}
+                      </Badge>
+                      <span className="ml-auto text-[12px] tabular-nums text-subtle">
+                        {formatNumber(assignment.eventLikeCount, intl)} {t("feed.supportLabel")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          ) : null}
         </div>
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-brand px-4 py-2.5 text-[14px] font-semibold text-white disabled:opacity-50"
-        >
-          {t("dashboard.createSubmit")}
-        </button>
-      </form>
+        {/* ------------------------------------------------------------- sisi */}
+        <aside className="flex flex-col gap-4">
+          {/* Konfirmasi bukti belanja: tindakan paling mendesak bagi pelapor. */}
+          {data.reporter.pendingConfirmations > 0 ? (
+            <div className="rounded-[var(--radius-lg)] border border-warn/40 bg-warn-soft p-5">
+              <p className="text-[15px] font-semibold text-warn">{t("dash.confirmTitle")}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted">{t("dash.confirmBody")}</p>
+              <Link
+                to="/konfirmasi"
+                className="mt-4 flex h-10 items-center justify-center rounded-[var(--radius-md)] bg-warn text-[13px] font-semibold text-[var(--color-canvas)] transition-opacity hover:opacity-90"
+              >
+                {t("dash.confirmCta")} · {formatNumber(data.reporter.pendingConfirmations, intl)}
+              </Link>
+            </div>
+          ) : null}
+
+          {/* Verifikasi penyalur */}
+          {data.role === "distributor" ? (
+            <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[15px] font-semibold text-ink">{t("dash.verifyTitle")}</p>
+                <Badge tone={data.distributor.verificationStatus === "verified" ? "verified" : "simulated"}>
+                  {t(VERIFICATION_KEYS[data.distributor.verificationStatus] ?? "account.verificationUnverified")}
+                </Badge>
+              </div>
+              <p className="mt-1 text-[13px] text-muted">
+                {t(LABEL_KEYS[data.distributor.label])}
+                {data.distributor.homeCity ? ` · ${data.distributor.homeCity}` : ""}
+              </p>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">{t("dash.verifyBody")}</p>
+              <Link
+                to="/dashboard/penyalur"
+                className="mt-4 flex h-10 items-center justify-center rounded-[var(--radius-md)] border border-line-strong text-[13px] font-semibold text-ink transition-colors hover:border-brand hover:text-brand-text"
+              >
+                {t("dash.verifyCta")}
+              </Link>
+            </div>
+          ) : null}
+
+          {/* Antrean admin */}
+          {data.role === "admin" ? (
+            <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+              <p className="text-[15px] font-semibold text-ink">{t("dash.adminQueue")}</p>
+              <dl className="mt-3 flex flex-col gap-2 text-[13px]">
+                {[
+                  { label: t("dash.adminVerifications"), value: data.admin.pendingVerifications },
+                  { label: t("dash.adminPic"), value: data.admin.pendingPicApplications },
+                  { label: t("dash.adminContentReports"), value: data.admin.openContentReports },
+                  { label: t("dash.adminDisbursements"), value: data.admin.pendingDisbursements },
+                  { label: t("dash.adminMerge"), value: data.admin.pendingMergeReviews },
+                ].map((row) => (
+                  <div key={row.label} className="flex items-center justify-between gap-2">
+                    <dt className="text-muted">{row.label}</dt>
+                    <dd className="font-semibold tabular-nums text-ink">{formatNumber(row.value, intl)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <Link
+                to="/admin"
+                className="mt-4 flex h-10 items-center justify-center rounded-[var(--radius-md)] bg-brand text-[13px] font-semibold text-[var(--color-brand-fg)] transition-colors hover:bg-brand-strong"
+              >
+                {t("dash.openAdmin")}
+              </Link>
+            </div>
+          ) : null}
+
+          {/* Lencana */}
+          <div className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
+            <p className="text-[15px] font-semibold text-ink">{t("dash.badgesTitle")}</p>
+            {data.user.badges.length === 0 ? (
+              <p className="mt-2 text-[13px] text-muted">{t("dash.badgesEmpty")}</p>
+            ) : (
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {data.user.badges.map((badge) => (
+                  <li key={badge}>
+                    <Badge tone="badge">
+                      {badge === "reporter" ? t("account.badgeReporter") : t("account.badgeFunder")}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
-  );
-}
-
-function ProfileEditor({
-  profile,
-  onSaved,
-}: {
-  profile: NonNullable<DistributorMe["distributor"]>;
-  onSaved: () => Promise<void>;
-}) {
-  const { t } = useT();
-  const toast = useToast();
-  const { token } = useSession();
-
-  const [displayName, setDisplayName] = useState(profile.display_name);
-  const [bio, setBio] = useState(profile.bio ?? "");
-  const [homeCity, setHomeCity] = useState(profile.home_city ?? "");
-  const [busy, setBusy] = useState(false);
-
-  async function onSave(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!token) return;
-    setBusy(true);
-    try {
-      await updateDistributor(token, { displayName, bio, homeCity });
-      toast.push(t("dashboard.saved"), "success");
-      await onSaved();
-    } catch (cause) {
-      toast.push(cause instanceof ApiError ? cause.message : t("common.loadFailed"), "error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form
-      onSubmit={onSave}
-      className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5"
-    >
-      <h2 className="text-[16px] font-semibold">{t("account.distributorTitle")}</h2>
-
-      <label className="flex flex-col gap-1 text-[13px] font-semibold">
-        {t("dashboard.displayName")}
-        <input
-          value={displayName}
-          onChange={(event) => setDisplayName(event.target.value)}
-          className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1 text-[13px] font-semibold">
-        {t("dashboard.bio")}
-        <textarea
-          rows={3}
-          maxLength={600}
-          value={bio}
-          onChange={(event) => setBio(event.target.value)}
-          className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1 text-[13px] font-semibold">
-        {t("dashboard.homeCity")}
-        <input
-          value={homeCity}
-          onChange={(event) => setHomeCity(event.target.value)}
-          className="rounded-lg border border-line bg-canvas px-3 py-2 text-[14px] font-normal"
-        />
-      </label>
-
-      <button
-        type="submit"
-        disabled={busy}
-        className="w-fit rounded-lg border border-line px-4 py-2 text-[13px] font-semibold disabled:opacity-50"
-      >
-        {t("dashboard.save")}
-      </button>
-    </form>
   );
 }
 
 export default function DashboardPage() {
   return (
     <AppShell>
-      <DashboardBody />
+      <RequireAuth>
+        <DashboardBody />
+      </RequireAuth>
     </AppShell>
   );
 }

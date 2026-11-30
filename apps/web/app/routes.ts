@@ -10,6 +10,7 @@ export default [
   { path: "unggah", file: "routes/unggah.tsx" },
   { path: "saya", file: "routes/saya.tsx" },
   { path: "dashboard", file: "routes/dashboard.tsx" },
+  { path: "dashboard/penyalur", file: "routes/dashboard-distributor.tsx" },
   { path: "pencairan", file: "routes/pencairan.tsx" },
   { path: "konfirmasi", file: "routes/konfirmasi.tsx" },
   { path: "notifikasi", file: "routes/notifikasi.tsx" },

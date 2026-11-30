@@ -96,7 +96,7 @@ export function ApplyPanel({
     return (
       <button
         type="button"
-        onClick={() => navigate("/dashboard")}
+        onClick={() => navigate("/dashboard/penyalur")}
         className="text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
       >
         {t("eventApply.becomeDistributor")}
@@ -113,7 +113,7 @@ export function ApplyPanel({
         <p>{t("dashboard.pendingNote")}</p>
         <button
           type="button"
-          onClick={() => navigate("/dashboard")}
+          onClick={() => navigate("/dashboard/penyalur")}
           className="mt-2 text-[12px] font-semibold underline"
         >
           {t("dashboard.verificationTitle")}
@@ -128,7 +128,7 @@ export function ApplyPanel({
         <p className="text-muted">{t("eventApply.needVerified")}</p>
         <button
           type="button"
-          onClick={() => navigate("/dashboard")}
+          onClick={() => navigate("/dashboard/penyalur")}
           className="mt-2 rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold"
         >
           {t("dashboard.verificationTitle")}

@@ -68,9 +68,9 @@ export default function Register() {
 
       // Bila konfirmasi email dimatikan, sesi langsung tersedia.
       if (data.session) {
-        // Penyalur mendarat di dasbor: langkah berikutnya adalah verifikasi, dan
-        // banner di sana menyebutkannya (§7.2.4).
-        navigate(accountType === "distributor" ? "/dashboard" : "/", { replace: true });
+        // Semua peran mendarat di dasbor. Dasbor yang menyesuaikan diri dengan
+        // peran, jadi warga pun melihat ringkasan laporannya, bukan landing.
+        navigate("/dashboard", { replace: true });
         return;
       }
       setDone(true);
