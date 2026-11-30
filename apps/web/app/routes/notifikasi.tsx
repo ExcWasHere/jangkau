@@ -13,7 +13,6 @@ import {
   type Notification,
 } from "~/features/notifications/api";
 import { translatorFromMatches, useT, type DictKey } from "~/i18n";
-import { AppShell } from "~/shared/layout/app-shell";
 import { Skeleton } from "~/shared/ui/skeleton";
 import { useToast } from "~/shared/ui/toast";
 
@@ -77,7 +76,7 @@ export default function NotificationsPage() {
   }
 
   return (
-    <AppShell>
+    <>
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-baseline gap-3">
           <div className="flex flex-col gap-1">
@@ -171,6 +170,6 @@ export default function NotificationsPage() {
           </ul>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

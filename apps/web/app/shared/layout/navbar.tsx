@@ -187,7 +187,7 @@ export function Navbar({ signedIn, back = false }: { signedIn: boolean; back?: b
                   </svg>
                 </button>
                 <Link
-                  to="/unggah"
+                  to="/dashboard/unggah"
                   className="group hidden h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-semibold text-[var(--color-brand-fg)] transition-transform duration-[var(--t-fast)] hover:scale-[1.03] hover:bg-brand-strong active:scale-[0.99] sm:inline-flex"
                 >
                   {t("nav.upload")}

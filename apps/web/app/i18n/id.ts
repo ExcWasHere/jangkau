@@ -824,6 +824,11 @@ export const id = {
     badgesTitle: "Lencana",
     badgesEmpty: "Belum ada lencana.",
     viewAll: "Lihat semua",
+    reportsIntro: "Semua laporan yang kamu unggah, terbaru dulu.",
+    donationsIntro: "Total donasimu tercatat {total}.",
+    statusPublished: "Terbit",
+    statusHidden: "Disembunyikan",
+    statusRemoved: "Ditarik",
     activity: "Aktivitas terbaru",
   },
 

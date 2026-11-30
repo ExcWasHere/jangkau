@@ -23,13 +23,13 @@ const ITEMS = [
     icon: "M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3",
   },
   {
-    to: "/unggah",
+    to: "/dashboard/unggah",
     end: false,
     key: "nav.upload",
     icon: "M12 5v14M5 12h14",
   },
   {
-    to: "/saya",
+    to: "/dashboard/profil",
     end: false,
     key: "shell.navProfile",
     icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-6 8-6s8 2 8 6",

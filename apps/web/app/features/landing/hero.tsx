@@ -62,7 +62,7 @@ export function Hero() {
           data-in={inView}
           style={{ "--i": 3 } as React.CSSProperties}
         >
-          <ButtonLink to={session ? "/unggah" : "/masuk"} size="lg" className="group">
+          <ButtonLink to={session ? "/dashboard/unggah" : "/masuk"} size="lg" className="group">
             {session ? t("nav.upload") : t("landing.heroCta")}
             <svg
               aria-hidden

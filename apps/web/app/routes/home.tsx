@@ -82,7 +82,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 {t("landing.welcomeBack", { name: me?.displayName ?? t("nav.account") })}
               </p>
               <div className="ml-auto flex items-center gap-3">
-                <ButtonLink to="/unggah" size="md">
+                <ButtonLink to="/dashboard/unggah" size="md">
                   {t("nav.upload")}
                 </ButtonLink>
                 <ButtonLink to="/cari" variant="secondary" size="md">

@@ -128,9 +128,13 @@ export function IntroOverlay({ onDone }: { onDone: () => void }) {
 /**
  * Tombol Kembali halaman masuk (design.md §4.5).
  *
- * Ada riwayat dalam situs → mundur satu langkah. Dibuka langsung → ke beranda.
- * Pada langkah pemilih tipe akun, `onBack` milik halaman yang menentukan, bukan
- * tombol ini, supaya Kembali mundur satu langkah form — bukan keluar halaman.
+ * Selalu menuju landing page (`/`). Versi sebelumnya memakai `history.back()`
+ * ketika ada riwayat, sehingga pengguna yang tiba dari tautan berbagi mendarat
+ * di situs lain, dan pengguna yang datang dari dasbor kembali ke halaman yang
+ * butuh sesi. Tujuan yang pasti lebih baik daripada "ke mana pun sebelumnya".
+ *
+ * `onBack` tetap ada untuk langkah di dalam satu halaman (pemilih tipe akun →
+ * form), di mana mundur satu langkah form memang yang diharapkan.
  */
 export function BackButton({ onBack }: { onBack?: () => void }) {
   const { t } = useT();
@@ -144,8 +148,7 @@ export function BackButton({ onBack }: { onBack?: () => void }) {
           onBack();
           return;
         }
-        if (window.history.length > 1) navigate(-1);
-        else navigate("/");
+        navigate("/");
       }}
       className="flex h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-2 text-[14px] font-semibold text-muted hover:bg-surface-2 hover:text-ink"
     >

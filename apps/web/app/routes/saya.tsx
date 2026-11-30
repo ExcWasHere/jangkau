@@ -2,13 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/saya";
 
-import { RequireAuth } from "~/features/auth/guards";
 import { useMe } from "~/features/auth/use-me";
 import { useAuthState } from "~/features/auth/session";
 import { formatRupiah } from "~/shared/lib/format";
 import { apiFetch } from "~/shared/api/client";
 import { translatorFromMatches, useT } from "~/i18n";
-import { AppShell } from "~/shared/layout/app-shell";
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = translatorFromMatches(matches);
@@ -179,10 +177,8 @@ function AccountBody() {
 
 export default function SayaPage() {
   return (
-    <AppShell>
-      <RequireAuth>
+    <>
         <AccountBody />
-      </RequireAuth>
-    </AppShell>
+    </>
   );
 }

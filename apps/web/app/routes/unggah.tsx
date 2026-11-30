@@ -28,7 +28,6 @@ import {
 import { isDuplicateRejection, isNetworkFailure, submitPost } from "~/features/offline/submit";
 import { translatorFromMatches, useT, type DictKey } from "~/i18n";
 import { ApiError } from "~/shared/api/client";
-import { AppShell } from "~/shared/layout/app-shell";
 import { TextAreaField, TextField } from "~/shared/ui/field";
 import { useToast } from "~/shared/ui/toast";
 
@@ -243,20 +242,20 @@ export default function UploadPage() {
 
   if (ready && !token) {
     return (
-      <AppShell>
+      <>
         <p className="rounded-xl border border-line bg-surface px-5 py-6 text-[14px]">
           {t("upload.signInRequired")}{" "}
           <a href="/masuk" className="font-semibold text-brand-text underline">
             {t("nav.signIn")}
           </a>
         </p>
-      </AppShell>
+      </>
     );
   }
 
   if (queuedPanel) {
     return (
-      <AppShell>
+      <>
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-4">
           <div className="rounded-xl border border-ok/40 bg-ok/10 p-5">
             <p className="text-[15px] font-semibold text-ok">{t("offline.queuedTitle")}</p>
@@ -278,12 +277,12 @@ export default function UploadPage() {
 
           <QueueList items={queued} onChange={() => void refreshQueue()} />
         </div>
-      </AppShell>
+      </>
     );
   }
 
   return (
-    <AppShell>
+    <>
       <form onSubmit={onSubmit} className="mx-auto flex w-full max-w-[560px] flex-col gap-5">
         <header className="flex flex-col gap-1">
           <h1 className="text-[24px] font-bold">{t("upload.title")}</h1>
@@ -361,7 +360,7 @@ export default function UploadPage() {
           onCancel={() => setPickerOpen(false)}
         />
       ) : null}
-    </AppShell>
+    </>
   );
 }
 
