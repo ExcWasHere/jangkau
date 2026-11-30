@@ -16,7 +16,6 @@ import {
 import { DisbursementCard } from "~/features/funds/components";
 import { translatorFromMatches, useT } from "~/i18n";
 import { ApiError } from "~/shared/api/client";
-import { AppShell } from "~/shared/layout/app-shell";
 import { Skeleton } from "~/shared/ui/skeleton";
 import { useToast } from "~/shared/ui/toast";
 
@@ -78,43 +77,43 @@ export default function DisbursementPage() {
 
   if (!assignmentId) {
     return (
-      <AppShell>
+      <>
         <p className="rounded-xl border border-line bg-surface px-5 py-6 text-[14px]">
           {t("common.notFoundDetail")}{" "}
           <Link to="/dashboard" className="font-semibold text-brand-text underline">
             {t("dashboard.title")}
           </Link>
         </p>
-      </AppShell>
+      </>
     );
   }
 
   if (loading) {
     return (
-      <AppShell>
+      <>
         <div className="flex flex-col gap-3">
           <Skeleton className="h-8 w-56" />
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-16 w-full" />
         </div>
-      </AppShell>
+      </>
     );
   }
 
   if (error || !summary) {
     return (
-      <AppShell>
+      <>
         <p className="rounded-xl border border-line bg-surface px-5 py-6 text-[14px]">
           {error ?? t("common.loadFailed")}
         </p>
-      </AppShell>
+      </>
     );
   }
 
   const maxStage = Math.floor((summary.balance.balance * MAX_STAGE_PCT) / 100);
 
   return (
-    <AppShell>
+    <>
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
           <h1 className="text-[26px] font-bold">{t("funds.title")}</h1>
@@ -183,7 +182,7 @@ export default function DisbursementPage() {
           </Link>
         </p>
       </div>
-    </AppShell>
+    </>
   );
 }
 

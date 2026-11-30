@@ -38,9 +38,9 @@ export function Footer({ signedIn }: { signedIn: boolean }) {
       title: t("shell.footerDistributors"),
       links: signedIn
         ? [
-            { to: "/unggah", label: t("nav.upload") },
+            { to: "/dashboard/unggah", label: t("nav.upload") },
             { to: "/dashboard", label: t("dashboard.title") },
-            { to: "/pencairan", label: t("funds.title") },
+            { to: "/dashboard/pencairan", label: t("funds.title") },
           ]
         : [
             { to: "/masuk", label: t("nav.signIn") },

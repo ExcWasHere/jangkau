@@ -45,7 +45,7 @@ export function OfflineIndicator({
         </span>
 
         {failed > 0 ? (
-          <a href="/unggah" className="ml-auto font-semibold underline">
+          <a href="/dashboard/unggah" className="ml-auto font-semibold underline">
             {t("offline.fixNow")}
           </a>
         ) : pending > 0 && online && !syncing ? (

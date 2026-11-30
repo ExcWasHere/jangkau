@@ -817,6 +817,11 @@ export const en = {
     badgesTitle: "Badges",
     badgesEmpty: "No badges yet.",
     viewAll: "View all",
+    reportsIntro: "Every report you uploaded, newest first.",
+    donationsIntro: "Your donations total {total}.",
+    statusPublished: "Published",
+    statusHidden: "Hidden",
+    statusRemoved: "Withdrawn",
     activity: "Recent activity",
   },
 

@@ -99,14 +99,7 @@ export default function Register() {
     <main className="flex min-h-dvh flex-col px-5 py-4">
       <div className="flex items-center justify-between">
         <BackButton
-          onBack={
-            step === "form"
-              ? () => setStep("type")
-              : () => {
-                  if (window.history.length > 1) navigate(-1);
-                  else navigate("/masuk");
-                }
-          }
+          onBack={step === "form" ? () => setStep("type") : () => navigate("/")}
         />
         <Wordmark />
       </div>

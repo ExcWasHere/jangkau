@@ -20,8 +20,6 @@ import {
 } from "~/features/distributor/api";
 import { translatorFromMatches, useT, type DictKey } from "~/i18n";
 import { ApiError } from "~/shared/api/client";
-import { DashboardShell } from "~/shared/layout/dashboard-shell";
-import { readNameCookie } from "~/shared/lib/identity";
 import { Skeleton } from "~/shared/ui/skeleton";
 import { useToast } from "~/shared/ui/toast";
 
@@ -528,26 +526,10 @@ function ProfileEditor({
   );
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  return { name: readNameCookie(request.headers.get("cookie")) };
-}
-
 /**
- * Dasbor penyalur memakai kerangka sidebar yang sama dengan dasbor utama:
- * berpindah antara ringkasan dan verifikasi tidak boleh terasa seperti pindah
- * aplikasi.
+ * Verifikasi penyalur. Kerangka sidebar dan penjagaan sesi datang dari
+ * `dashboard-layout.tsx`; halaman ini hanya berisi.
  */
-export default function DashboardPage({ loaderData }: Route.ComponentProps) {
-  const { t } = useT();
-  const { session } = useSession();
-  const metadataName = (session?.user.user_metadata?.full_name as string | undefined) ?? null;
-
-  return (
-    <DashboardShell
-      role="distributor"
-      displayName={loaderData.name ?? metadataName ?? t("dash.roleDistributor")}
-    >
-      <DashboardBody />
-    </DashboardShell>
-  );
+export default function DistributorVerificationPage() {
+  return <DashboardBody />;
 }

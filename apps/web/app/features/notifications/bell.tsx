@@ -51,7 +51,7 @@ export function NotificationBell() {
 
   return (
     <Link
-      to="/notifikasi"
+      to="/dashboard/notifikasi"
       aria-label={t("notifications.badgeLabel", { count: unread })}
       className="relative rounded-lg border border-line px-2.5 py-1.5 text-[13px] font-semibold text-muted hover:text-ink"
     >

@@ -91,16 +91,16 @@ export function DashboardShell({
       titleKey: "dash.groupMain",
       items: [
         { href: "/dashboard", labelKey: "dash.title", icon: ICON.home, end: true },
-        { href: "/unggah", labelKey: "nav.upload", icon: ICON.upload },
+        { href: "/dashboard/unggah", labelKey: "nav.upload", icon: ICON.upload },
         { href: "/cari", labelKey: "landing.allTitle", icon: ICON.search },
       ],
     },
     {
       titleKey: "dash.groupActivity",
       items: [
-        { href: "/konfirmasi", labelKey: "funds.taskTitle", icon: ICON.check },
-        { href: "/notifikasi", labelKey: "notifications.title", icon: ICON.bell },
-        { href: "/saya", labelKey: "shell.navProfile", icon: ICON.user },
+        { href: "/dashboard/konfirmasi", labelKey: "funds.taskTitle", icon: ICON.check },
+        { href: "/dashboard/notifikasi", labelKey: "notifications.title", icon: ICON.bell },
+        { href: "/dashboard/profil", labelKey: "shell.navProfile", icon: ICON.user },
       ],
     },
   ];
@@ -110,7 +110,7 @@ export function DashboardShell({
       titleKey: "dash.groupDistributor",
       items: [
         { href: "/dashboard/penyalur", labelKey: "dash.verifyTitle", icon: ICON.shield },
-        { href: "/pencairan", labelKey: "funds.title", icon: ICON.wallet },
+        { href: "/dashboard/pencairan", labelKey: "funds.title", icon: ICON.wallet },
       ],
     });
   }
@@ -118,7 +118,7 @@ export function DashboardShell({
   if (role === "admin") {
     groups.push({
       titleKey: "dash.groupAdmin",
-      items: [{ href: "/admin", labelKey: "dash.adminQueue", icon: ICON.sliders }],
+      items: [{ href: "/dashboard/admin", labelKey: "dash.adminQueue", icon: ICON.sliders }],
     });
   }
 

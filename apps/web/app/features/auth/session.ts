@@ -58,6 +58,14 @@ export function useAuthState() {
 let intentionalSignOut = false;
 
 /**
+ * Selama keluar berlangsung, penjaga halaman tidak boleh mengalihkan apa pun.
+ * `intentionalSignOut` saja tidak cukup: penjaga bisa berjalan sebelum flag itu
+ * terbaca pada render yang sama, sedangkan flag ini dibaca langsung di dalam
+ * efek dengan urutan yang pasti.
+ */
+let signOutInFlight = false;
+
+/**
  * Halaman yang butuh login: tanpa sesi → `/masuk`.
  * Dipakai halaman data, bukan halaman publik.
  */
@@ -67,8 +75,9 @@ export function useSession() {
 
   useEffect(() => {
     if (ready && !session) {
-      // Keluar yang disengaja sudah punya tujuannya sendiri (beranda).
-      if (intentionalSignOut) return;
+      // Keluar yang disengaja sudah punya tujuannya sendiri (beranda), dan
+      // selama proses keluar tidak ada navigasi yang boleh diambil alih.
+      if (intentionalSignOut || signOutInFlight) return;
       navigate("/masuk", { replace: true });
     }
   }, [navigate, ready, session]);
@@ -112,7 +121,13 @@ export function useSignOut() {
 
   async function signOut() {
     setBusy(true);
+    // Penanda dipasang **sebelum** `signOut()` dipanggil: pelanggan
+    // `onAuthStateChange` menerima sesi kosong selama permintaan berjalan, dan
+    // pada saat itulah penjaga halaman mengambil keputusan. Versi sebelumnya
+    // memasangnya juga di sini, tetapi navigasinya kalah oleh penjaga karena
+    // halaman dasbor memakai layout yang membaca sesi lebih awal.
     intentionalSignOut = true;
+    signOutInFlight = true;
     // Data per akun di perangkat ini ikut dibersihkan: perangkat bersama tidak
     // boleh menampilkan ringkasan milik pengguna sebelumnya.
     clearDashboardCache();
@@ -124,12 +139,11 @@ export function useSignOut() {
       // pengguna tetap harus keluar dari antarmuka ini.
     } finally {
       setBusy(false);
-      navigate("/", { replace: true });
-      // Penanda dilepas setelah navigasi selesai, supaya penjaga halaman tidak
-      // mengalihkan ke `/masuk` pada render berikutnya.
-      window.setTimeout(() => {
-        intentionalSignOut = false;
-      }, 1000);
+      // Dasbor memakai layout yang membaca sesi; kalau kita hanya menavigasi,
+      // layout itu sempat melihat sesi kosong dan mengarahkan ke `/masuk`.
+      // Karena itu keluar memakai muat ulang penuh ke beranda: keadaan klien
+      // dibuang, dan tidak ada penjaga yang sempat menilai sesi kosong.
+      window.location.replace("/");
     }
   }
 

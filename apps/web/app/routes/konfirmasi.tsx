@@ -8,7 +8,6 @@ import { fetchPendingConfirmations, type PendingConfirmation } from "~/features/
 import { ConfirmationForm } from "~/features/funds/components";
 import { translatorFromMatches, useT } from "~/i18n";
 import { ApiError } from "~/shared/api/client";
-import { AppShell } from "~/shared/layout/app-shell";
 import { Skeleton } from "~/shared/ui/skeleton";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -49,7 +48,7 @@ export default function ConfirmationPage() {
   }, [ready, reload]);
 
   return (
-    <AppShell>
+    <>
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
           <h1 className="text-[26px] font-bold">{t("funds.taskTitle")}</h1>
@@ -115,6 +114,6 @@ export default function ConfirmationPage() {
           </Link>
         </p>
       </div>
-    </AppShell>
+    </>
   );
 }

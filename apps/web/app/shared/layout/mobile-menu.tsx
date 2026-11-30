@@ -150,7 +150,7 @@ export function MobileMenu({
             <div className="mt-8 flex flex-col gap-4 border-t border-line pt-6">
               <PreferencesInline />
               <Link
-                to={signedIn ? "/unggah" : "/masuk"}
+                to={signedIn ? "/dashboard/unggah" : "/masuk"}
                 onClick={onClose}
                 className="flex h-12 w-full items-center justify-center rounded-[var(--radius-md)] bg-brand text-[15px] font-semibold text-[var(--color-brand-fg)]"
               >
