@@ -28,8 +28,11 @@ export default function Login() {
   const { t } = useT();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = params.get("next") ?? "/";
-  const { ready: sessionReady } = useRedirectIfAuthenticated();
+  // Tanpa `?next=`, pengguna mendarat di dasbor — bukan di landing. Halaman
+  // publik yang mereka sudah lihat tidak perlu diulang setelah masuk.
+  const next = params.get("next") ?? "/dashboard";
+  // Sudah punya sesi: langsung ke tujuan, bukan ke beranda.
+  const { ready: sessionReady } = useRedirectIfAuthenticated(next);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);

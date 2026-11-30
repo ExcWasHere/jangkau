@@ -54,7 +54,12 @@ export function FeaturesSection({ thresholdLikes }: { thresholdLikes: number }) 
     <section id="fitur" className="relative">
       <div className="mx-auto w-full max-w-[var(--w-content)] px-4 py-20 lg:px-8 lg:py-28">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-20">
-          <div className="lg:sticky lg:top-28 lg:self-start">
+          {/*
+            Tidak `sticky`: di landing hanya navbar yang boleh mengikuti gulir.
+            Judul yang menempel sambil daftar bergulir membuat dua kolom terasa
+            terpisah, dan pada layar pendek ia menutupi daftar di bawahnya.
+          */}
+          <div>
             <SectionHeading title={t("landing.featuresTitle")} />
             <p className="max-w-[34ch] text-[14px] leading-relaxed text-muted">
               {t("landing.featureNote")}

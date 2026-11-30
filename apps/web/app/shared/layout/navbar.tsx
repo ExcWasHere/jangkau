@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 
-import { useAuthState } from "~/features/auth/session";
+import { useAuthState, useSignOut } from "~/features/auth/session";
 import { useMe } from "~/features/auth/use-me";
 import { NotificationBell } from "~/features/notifications/bell";
 import { useT } from "~/i18n";
@@ -43,6 +43,7 @@ const SECTION_IDS = LANDING_LINKS.map((link) => link.href.slice(1));
 export function Navbar({ signedIn, back = false }: { signedIn: boolean; back?: boolean }) {
   const { t } = useT();
   const { me } = useMe();
+  const { signOut, busy: signingOut } = useSignOut();
   const location = useLocation();
   const navigate = useNavigate();
   const onLanding = location.pathname === "/";
@@ -166,22 +167,42 @@ export function Navbar({ signedIn, back = false }: { signedIn: boolean; back?: b
             <PreferencesMenu />
 
             {signedIn ? (
-              <Link
-                to="/unggah"
-                className="group ml-1 hidden h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-semibold text-[var(--color-brand-fg)] transition-transform duration-[var(--t-fast)] hover:scale-[1.03] hover:bg-brand-strong active:scale-[0.99] sm:inline-flex"
-              >
-                {t("nav.upload")}
-                <svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  className="h-4 w-4 transition-transform duration-[var(--t-fast)] group-hover:translate-x-0.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
+              <>
+                <Link
+                  to="/dashboard"
+                  className="ml-1 hidden h-10 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[13.5px] font-semibold text-ink transition-colors hover:border-brand hover:text-brand-text lg:inline-flex"
                 >
-                  <path d="M5 12h13M13 6l6 6-6 6" />
-                </svg>
-              </Link>
+                  {t("dash.title")}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  disabled={signingOut}
+                  aria-label={t("nav.signOut")}
+                  title={t("nav.signOut")}
+                  className="hidden h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-danger disabled:opacity-45 lg:inline-flex"
+                >
+                  <svg aria-hidden viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M15 17l5-5-5-5M20 12H9M12 3H6a2 2 0 00-2 2v14a2 2 0 002 2h6" />
+                  </svg>
+                </button>
+                <Link
+                  to="/unggah"
+                  className="group hidden h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-semibold text-[var(--color-brand-fg)] transition-transform duration-[var(--t-fast)] hover:scale-[1.03] hover:bg-brand-strong active:scale-[0.99] sm:inline-flex"
+                >
+                  {t("nav.upload")}
+                  <svg
+                    aria-hidden
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4 transition-transform duration-[var(--t-fast)] group-hover:translate-x-0.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M5 12h13M13 6l6 6-6 6" />
+                  </svg>
+                </Link>
+              </>
             ) : (
               <Link
                 to="/masuk"

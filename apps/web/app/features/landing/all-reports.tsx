@@ -82,12 +82,12 @@ export function AllReportsSection({
         <SectionHeading title={t("landing.allTitle")} />
 
         {/*
-          `top` harus di bawah navbar yang `fixed`: 12 px padding + 56 px tinggi
-          di ponsel, 16 px + 64 px di layar besar. Versi sebelumnya memakai
-          `top-14`, sehingga chip duduk persis di belakang navbar dan terlihat
-          bergerak bersama saat menggulir.
+          Chip filter **tidak** menempel. Di landing, satu-satunya elemen yang
+          boleh mengikuti gulir adalah navbar; chip yang ikut menempel menutupi
+          judul kartu dan terlihat seperti lapisan yang bocor. Filter tetap bisa
+          dijangkau dengan menggulir kembali ke atas bagian ini.
         */}
-        <div className="sticky top-[4.75rem] z-[var(--z-chips)] -mx-4 mb-6 bg-canvas/92 px-4 py-2 backdrop-blur-sm sm:top-[5.5rem] lg:mx-0 lg:px-0">
+        <div className="-mx-4 mb-6 px-4 py-2 lg:mx-0 lg:px-0">
           <div className="no-scrollbar flex gap-2 overflow-x-auto" role="radiogroup" aria-label={t("landing.allSectionLabel")}>
             {SECTIONS.map((item) => (
               <Link
