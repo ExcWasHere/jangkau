@@ -11,6 +11,16 @@
     "ALLOWED_ORIGINS": "",
     "MIDTRANS_IS_PRODUCTION": "false"
   },
+  /*
+   * Media publik disajikan lewat Worker ini, bukan lewat domain `r2.dev`.
+   * Domain `*.r2.dev` diblokir DNS penyedia internet Indonesia (resolver
+   * mengembalikannya sebagai halaman blokir `aduankonten.id` dengan sertifikat
+   * kedaluwarsa), sehingga semua foto di produksi gagal dimuat. Lewat binding
+   * ini objek dibaca langsung dari R2 tanpa permintaan jaringan keluar.
+   */
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "jangkau-public" }
+  ],
   "dev": {
     "port": 8787
   }

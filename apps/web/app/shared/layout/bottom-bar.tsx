@@ -42,7 +42,13 @@ export function BottomBar() {
   return (
     <nav
       aria-label={t("shell.navHome")}
-      className="fixed inset-x-0 bottom-0 z-[var(--z-header)] border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] lg:hidden"
+      /*
+       * Latar pekat, bukan `bg-canvas/95`: sisa 5% transparansi cukup untuk
+       * membuat tombol di belakangnya terbaca menembus bar dan tampak seperti
+       * label yang bertumpuk. Bar ini menutupi konten, jadi ia tidak butuh
+       * transparansi apa pun.
+       */
+      className="fixed inset-x-0 bottom-0 z-[var(--z-header)] border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto flex h-14 max-w-[var(--w-content)] items-stretch">
         {ITEMS.map((item) => (

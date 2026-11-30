@@ -23,6 +23,41 @@ import { uploadRoutes } from "./modules/uploads/routes.js";
 
 const app = new Hono<AppEnv>();
 
+/**
+ * Media publik dari bucket R2, disajikan lewat Worker.
+ *
+ * `https://pub-*.r2.dev` diblokir DNS penyedia internet Indonesia — resolver
+ * mengembalikannya sebagai halaman blokir `aduankonten.id` dengan sertifikat
+ * kedaluwarsa, jadi setiap foto di produksi gagal dimuat. Rute ini membaca
+ * objek lewat binding `MEDIA`, tanpa permintaan jaringan keluar, dan hasilnya
+ * same-origin dengan API sehingga tidak bisa dibajak resolver mana pun.
+ *
+ * Path objek adalah sisa URL setelah `/media/`, persis seperti yang disimpan
+ * di `cover_media_key`. Cache `immutable` aman karena setiap unggahan memakai
+ * kunci unik.
+ */
+app.get("/media/*", async (c) => {
+  const key = decodeURIComponent(new URL(c.req.url).pathname.slice("/media/".length));
+  // Kunci berisi segmen path biasa; `..` tidak pernah sah dan hanya membuka
+  // jalan menebak objek lain di bucket.
+  if (!key || key.includes("..")) {
+    return c.json({ error: { code: "bad_key", message: "Kunci media tidak sah" } }, 400);
+  }
+
+  const object = await c.env.MEDIA.get(key);
+  if (!object) {
+    return c.json({ error: { code: "not_found", message: "Media tidak ada" } }, 404);
+  }
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("etag", object.httpEtag);
+  headers.set("cache-control", "public, max-age=31536000, immutable");
+  headers.set("access-control-allow-origin", "*");
+
+  return new Response(object.body, { headers });
+});
+
 app.use("*", logger());
 app.use("*", secureHeaders());
 

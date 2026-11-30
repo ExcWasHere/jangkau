@@ -266,7 +266,7 @@ export function DashboardShell({
       {/* ------------------------------------------------------------- konten */}
       <div className={`transition-[padding] duration-200 ${collapsed ? "lg:pl-[76px]" : "lg:pl-[248px]"}`}>
         {/* Bar tipis ponsel: hanya menu dan judul, bukan navbar pemasaran. */}
-        <div className="sticky top-0 z-[var(--z-chips)] flex h-14 items-center gap-2 border-b border-line bg-canvas/95 px-4 lg:hidden">
+        <div className="sticky top-0 z-[var(--z-chips)] flex h-14 items-center gap-2 border-b border-line bg-canvas px-4 lg:hidden">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}

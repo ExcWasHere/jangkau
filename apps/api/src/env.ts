@@ -15,6 +15,8 @@ export type Bindings = {
   /** Bucket publik: foto post, struk belanja, avatar. */
   R2_PUBLIC_BUCKET: string;
   R2_PUBLIC_BASE_URL: string;
+  /** Binding langsung ke bucket publik, dipakai rute `/media/*`. */
+  MEDIA: R2Bucket;
 
   MIDTRANS_SERVER_KEY: string;
   MIDTRANS_CLIENT_KEY: string;
