@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from "react";
  * Dipakai bersama kelas `.reveal` di `app.css`. Reveal hanya sekali: mengulang
  * animasi setiap kali pengguna menggulir balik membuat halaman terasa gelisah.
  *
- * Tanpa `IntersectionObserver` (atau sebelum hidrasi) konten tetap terlihat,
- * karena `app.css` menyembunyikan `.reveal` hanya ketika `html[data-js="on"]`.
+ * Tanpa `IntersectionObserver` konten langsung ditandai terlihat, dan tanpa
+ * JavaScript sama sekali `app.css` tidak berlaku karena `root.tsx` memasang
+ * `<noscript><style>` yang menampilkan semua `.reveal`.
  */
 export function useInView<T extends HTMLElement = HTMLDivElement>(options?: {
   once?: boolean;

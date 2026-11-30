@@ -222,7 +222,7 @@ export default function DashboardHome() {
             action={
               <Link
                 to="/dashboard/laporan"
-                className="text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
               >
                 {t("dash.viewAll")}
               </Link>
@@ -237,7 +237,7 @@ export default function DashboardHome() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         to={`/bencana/${post.eventId}`}
-                        className="text-[14px] font-semibold text-ink hover:text-brand-text"
+                        className="inline-flex min-h-11 items-center text-[14px] font-semibold text-ink hover:text-brand-text"
                       >
                         {post.eventTitle ?? t("common.locationUnknown")}
                       </Link>
@@ -258,7 +258,7 @@ export default function DashboardHome() {
             action={
               <Link
                 to="/dashboard/donasi"
-                className="text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
               >
                 {t("dash.viewAll")}
               </Link>

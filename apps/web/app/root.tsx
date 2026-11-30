@@ -51,25 +51,42 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { locale, theme } = useRootPreferences();
 
   return (
-    <html lang={locale} data-theme={theme === "system" ? "dark" : theme}>
+    /*
+     * `suppressHydrationWarning` wajib di elemen ini.
+     *
+     * Skrip tema di `<head>` menulis `data-theme` (untuk preferensi "system")
+     * sebelum React sempat berjalan, jadi markup klien memang berbeda dari
+     * hasil server. Tanpa penanda ini React menganggap hidrasi gagal dan
+     * me-render ulang seluruh dokumen.
+     */
+    <html lang={locale} data-theme={theme === "system" ? "dark" : theme} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content={theme === "light" ? "#fbf8f6" : "#120f0e"} />
+        {/*
+          Cadangan tanpa JavaScript: `.reveal` disembunyikan sampai hook
+          `use-in-view` menandainya masuk layar, jadi tanpa JS isinya tidak
+          akan pernah muncul. Gaya ini hanya berlaku ketika skrip dimatikan.
+        */}
+        <noscript>
+          <style>{`.reveal{opacity:1 !important;transform:none !important}`}</style>
+        </noscript>
+        {/*
+          Preferensi "system" diselesaikan di klien sebelum cat pertama, jadi
+          skrip ini harus berada di `<head>`; di `<body>` pengguna sempat
+          melihat kedip gelap→terang. Penghemat data mendapat latar kaca pekat
+          tanpa blur, yang jauh lebih murah di perangkat kelas menengah.
+        */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var d=document.documentElement;try{if(d.dataset.theme==="dark"&&localStorage.getItem("jangkau-theme")==="system"){d.dataset.theme=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}var c=navigator.connection||{};if(c.saveData){d.classList.add("no-blur");}}catch(e){}})();`,
+          }}
+        />
         <Meta />
         <Links />
       </head>
       <body className="min-h-dvh bg-canvas text-ink antialiased">
-        {/*
-          Hanya `system` yang perlu diselesaikan di klien; nilai `dark` dan
-          `light` sudah ditulis di atribut html oleh server. Skrip ini berjalan
-          sebelum paint sehingga tidak ada kedip.
-        */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){var d=document.documentElement;try{d.dataset.js="on";if(d.dataset.theme==="dark"&&localStorage.getItem("jangkau-theme")==="system"){d.dataset.theme=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}var c=navigator.connection||{};if(c.saveData||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)){d.classList.add("lite");}}catch(e){}})();`,
-          }}
-        />
         {children}
         <ScrollRestoration />
         <Scripts />

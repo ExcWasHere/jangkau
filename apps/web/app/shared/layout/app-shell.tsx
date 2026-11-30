@@ -86,8 +86,16 @@ export function AppShell({
 
         <Footer signedIn={Boolean(session)} />
 
-        {/* Ruang bawah supaya konten terakhir tidak tertutup bottom bar. */}
-        {session && <div aria-hidden className="h-14 pb-[env(safe-area-inset-bottom)] lg:hidden" />}
+        {/*
+          Ruang bawah supaya konten terakhir tidak tertutup bottom bar.
+          Tingginya harus sama dengan tinggi bar **termasuk** safe area: kalau
+          hanya `h-14` dengan padding di dalamnya, di iPhone ruang aman 34 px
+          memakan jatah itu dan sisa 22 px membuat baris terakhir tetap
+          tertutup.
+        */}
+        {session && (
+          <div aria-hidden className="h-[calc(3.5rem+env(safe-area-inset-bottom))] lg:hidden" />
+        )}
       </div>
 
       {session && <BottomBar />}

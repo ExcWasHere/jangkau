@@ -17,6 +17,7 @@ import { ApiError, apiFetch } from "~/shared/api/client";
 import { useInView } from "~/shared/hooks/use-in-view";
 import { formatNumber, formatRegion, formatRupiah, relativeTime } from "~/shared/lib/format";
 import { Badge } from "~/shared/ui/badge";
+import { Megamendung } from "~/shared/ui/megamendung";
 import { useSignInGate } from "~/shared/ui/sign-in-gate";
 import { useToast } from "~/shared/ui/toast";
 
@@ -79,6 +80,9 @@ export default function EventDetailPage() {
   const { event } = detail;
   const [like, setLike] = useState({ count: event.likeCount, mine: detail.likedByMe });
   const [recentDonations, setRecentDonations] = useState<RecentDonation[]>([]);
+  // Sampul yang gagal dimuat menyisakan pita kosong setinggi 46 svh; lebih baik
+  // diganti bidang bermotif yang jelas "tidak ada foto" daripada ruang hampa.
+  const [coverFailed, setCoverFailed] = useState(false);
   const { ref: contentRef, inView } = useInView<HTMLDivElement>({ threshold: 0.05 });
 
   useEffect(() => {
@@ -154,15 +158,18 @@ export default function EventDetailPage() {
         {/* ---------------------------------------------------------- sampul */}
         <header className="relative isolate">
           <div className="relative h-[46svh] min-h-[320px] w-full overflow-hidden sm:h-[56svh]">
-            {event.coverUrl ? (
+            {event.coverUrl && !coverFailed ? (
               <img
                 src={event.coverUrl}
                 alt={t("feed.photoAlt", { title: copy.title })}
                 className="h-full w-full object-cover"
                 fetchPriority="high"
+                onError={() => setCoverFailed(true)}
               />
             ) : (
-              <div className="h-full w-full bg-surface-2" />
+              <Megamendung opacity={0.06} size={320} className="h-full w-full">
+                <span />
+              </Megamendung>
             )}
             {/*
               Gradien hanya di bagian bawah. Sebelumnya lapisan `via-canvas/55`

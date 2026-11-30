@@ -87,6 +87,15 @@ export function Navbar({ signedIn, back = false }: { signedIn: boolean; back?: b
       <div
         className="pointer-events-none fixed inset-x-0 top-0 z-[var(--z-header)] px-3 pt-3 sm:px-4 sm:pt-4"
       >
+        {/*
+          Selubung gradien setinggi navbar + celahnya. Tanpa ini, teks yang
+          tergulir tampak menyembul di celah 12 px antara tepi layar dan pil
+          kaca — terlihat seperti lapisan yang bocor.
+        */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[4.5rem] bg-gradient-to-b from-canvas via-canvas/85 to-transparent sm:h-[5.5rem]"
+        />
         <header
           className={`glass glass-sheen pointer-events-auto mx-auto grid h-14 w-full max-w-[var(--w-content)] grid-cols-[auto_1fr_auto] items-center gap-2 rounded-full pl-2 pr-2 transition-shadow duration-[var(--t-base)] sm:h-16 sm:pl-3 ${
             scrolled ? "shadow-[0_16px_40px_-24px_rgb(0_0_0/0.9)]" : ""

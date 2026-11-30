@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useT } from "~/i18n";
-import { useLiteMode, useReducedMotion } from "~/shared/hooks/use-lite-mode";
+import { useReducedMotion } from "~/shared/hooks/use-reduced-motion";
 import { useTypewriter } from "~/shared/hooks/use-typewriter";
 import { Megamendung } from "~/shared/ui/megamendung";
 
@@ -14,7 +14,7 @@ const SESSION_KEY = "jk.intro";
  * Tampil **sekali per sesi tab**, bisa dilewati kapan saja (klik, tombol apa pun,
  * atau tombol Lewati), dan tidak pernah menjadi jalan buntu:
  * - tanpa JavaScript panel tidak pernah dirender, form langsung terlihat;
- * - `prefers-reduced-motion` dan mode hemat melewatinya sepenuhnya;
+ * - `prefers-reduced-motion` melewatinya sepenuhnya;
  * - teks yang diketik `aria-hidden`, kalimat penuhnya ada di elemen `sr-only`.
  *
  * Form dirender di balik panel dan diberi `inert` selama pembuka tampil, supaya
@@ -22,13 +22,12 @@ const SESSION_KEY = "jk.intro";
  */
 export function IntroOverlay({ onDone }: { onDone: () => void }) {
   const { t } = useT();
-  const lite = useLiteMode();
   const reduced = useReducedMotion();
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
 
-  const enabled = !lite && !reduced;
+  const enabled = !reduced;
 
   const wordmark = useTypewriter("JANGKAU", { speed: 70, delay: 150, enabled });
   const tagline = useTypewriter(t("landing.heroTitle1"), { speed: 28, delay: 800, enabled });
@@ -89,11 +88,19 @@ export function IntroOverlay({ onDone }: { onDone: () => void }) {
       onClick={() => setLeaving(true)}
       role="presentation"
     >
-      <Megamendung opacity={0.1} size={320} drift className="absolute inset-0 -z-10" />
+      {/*
+        `isolate` wajib di sini. Motif digambar oleh `::before` ber-`z-index:-1`;
+        tanpa stacking context sendiri, lapisan itu lolos ke belakang latar
+        `bg-canvas` panel pembuka dan motifnya tidak pernah terlihat — persis
+        yang terjadi sebelum perbaikan ini. Dengan `isolate`, lapisan negatif
+        terkurung di dalam kotak motif, sementara isi yang dirender sesudahnya
+        tetap berada di atas.
+      */}
+      <Megamendung opacity={0.1} size={320} drift className="absolute inset-0 isolate" />
 
       <p className="sr-only">{t("signIn.introSr")}</p>
 
-      <div aria-hidden className="flex flex-col items-center gap-3">
+      <div aria-hidden className="relative flex flex-col items-center gap-3">
         <span className="flex items-baseline text-[56px] font-extrabold tracking-[-0.03em]">
           {wordmark.shown}
           <span
