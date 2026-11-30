@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { useT } from "~/i18n";
-import { useLiteMode, useReducedMotion } from "~/shared/hooks/use-lite-mode";
+import { useReducedMotion } from "~/shared/hooks/use-reduced-motion";
 
 const SLIDES = [
   { src: "/photos/posko-dapur-umum.webp", captionKey: "signIn.slideKitchen" },
@@ -18,15 +18,14 @@ const ROTATE_MS = 6000;
  * dipakai sebagai konteks, bukan dekorasi: setiap slide punya keterangan satu
  * baris supaya pengunjung tahu apa yang dilihatnya.
  *
- * Gerak dimatikan pada `prefers-reduced-motion` dan mode hemat — di sana hanya
- * slide pertama yang tampil, tanpa timer.
+ * Gerak dimatikan pada `prefers-reduced-motion` — di sana hanya slide pertama
+ * yang tampil, tanpa timer.
  */
 export function AuthCarousel() {
   const { t } = useT();
-  const lite = useLiteMode();
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
-  const animate = !lite && !reduced;
+  const animate = !reduced;
 
   useEffect(() => {
     if (!animate) return;

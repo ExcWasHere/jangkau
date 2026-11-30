@@ -5,6 +5,7 @@
  * (container query) bukan lebar layar. Foto wajib 16:9; bila tidak ada, dipakai
  * bidang `--surface-2` bermotif dengan ikon jenis bencana — bukan kotak kosong.
  */
+import { useState } from "react";
 import { Link } from "react-router";
 
 import type { FeedItem, LeaderboardItem, PantauItem } from "~/features/feed/api";
@@ -46,7 +47,7 @@ function DisasterIcon({ type }: { type: string }) {
     <svg
       aria-hidden
       viewBox="0 0 24 24"
-      className="h-8 w-8 text-subtle"
+      className="h-12 w-12 text-subtle"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.6"
@@ -69,15 +70,26 @@ function Cover({
   disasterType: string;
   badges: React.ReactNode;
 }) {
+  /*
+   * Foto bisa gagal dimuat — jaringan ponsel putus di tengah, CDN menolak,
+   * berkas sudah dihapus. Tanpa cadangan, peramban menampilkan teks `alt`
+   * panjang di dalam kotak 16:9 dan teks itu menabrak lencana di atasnya.
+   * Jadi kegagalan ditangkap dan diganti bidang bermotif yang sama dengan
+   * kasus "tidak ada foto".
+   */
+  const [failed, setFailed] = useState(false);
+  const showPhoto = Boolean(url) && !failed;
+
   return (
     <div className="relative aspect-video w-full overflow-hidden bg-surface-2">
-      {url ? (
+      {showPhoto ? (
         // Foto adalah bukti: tanpa filter, tanpa teks di atas wajah.
         <img
-          src={url}
+          src={url ?? undefined}
           alt={`Foto lokasi ${title}`}
           loading="lazy"
           decoding="async"
+          onError={() => setFailed(true)}
           className="h-full w-full object-cover"
         />
       ) : (
@@ -92,7 +104,7 @@ function Cover({
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
         <div className="flex flex-wrap gap-1.5">{badges}</div>
       </div>
-      {url && (
+      {showPhoto && (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 to-transparent"
@@ -219,13 +231,17 @@ export function PodiumCard({
 
   return (
     /*
-     * Tinggi kartu dikunci, bukan dibiarkan mengikuti isi: judul satu baris dan
-     * dua baris akan menghasilkan kartu berbeda tinggi, dan podium yang kartunya
-     * tidak sejajar terlihat seperti tata letak yang rusak. Perbedaan tinggi
-     * antar kolom datang dari plinth, bukan dari kartu (§5.7).
+     * Tinggi kartu dikunci di podium (sm ke atas), bukan dibiarkan mengikuti
+     * isi: judul satu baris dan dua baris akan menghasilkan kartu berbeda
+     * tinggi, dan podium yang kartunya tidak sejajar terlihat seperti tata
+     * letak yang rusak. Perbedaan tinggi antar kolom datang dari plinth (§5.7).
+     *
+     * Di ponsel kartu berdiri sendiri dalam satu kolom, jadi tinggi minimum
+     * justru menyisakan rongga kosong setinggi ~130 px di bawah baris
+     * dukungan. Di sana tinggi mengikuti isi.
      */
     <article
-      className={`flex h-full min-h-[26rem] flex-col overflow-hidden rounded-[var(--radius-xl)] border-2 bg-surface ${medal}`}
+      className={`flex h-full flex-col overflow-hidden rounded-[var(--radius-xl)] border-2 bg-surface sm:min-h-[26rem] ${medal}`}
     >
       <Link to={`/bencana/${item.id}`} className="flex h-full flex-col">
         <Cover

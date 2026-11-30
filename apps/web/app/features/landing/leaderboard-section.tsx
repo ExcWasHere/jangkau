@@ -3,7 +3,7 @@ import { PodiumCard } from "~/features/feed/cards";
 import { useT } from "~/i18n";
 import { useCountUp } from "~/shared/hooks/use-count-up";
 import { useInView } from "~/shared/hooks/use-in-view";
-import { useLiteMode, useReducedMotion } from "~/shared/hooks/use-lite-mode";
+import { useReducedMotion } from "~/shared/hooks/use-reduced-motion";
 import { translateRegionName } from "~/i18n/event-copy";
 import { localizeEvent } from "~/i18n/event-copy";
 import { formatNumber, formatRegion } from "~/shared/lib/format";
@@ -43,7 +43,7 @@ function Plinth({ rank, height }: { rank: number; height: string }) {
  *
  * Animasi satu kali saat bagian masuk layar: plinth #3, #2, #1 naik berurutan,
  * kartu turun masuk, angka dukungan menghitung naik. Tidak ada gerak berulang,
- * dan semuanya mati pada reduced motion / mode hemat.
+ * dan semuanya mati pada reduced motion.
  */
 export function LeaderboardSection({
   items,
@@ -56,9 +56,8 @@ export function LeaderboardSection({
 }) {
   const { t } = useT();
   const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.35 });
-  const lite = useLiteMode();
   const reduced = useReducedMotion();
-  const animate = inView && !lite && !reduced;
+  const animate = inView && !reduced;
 
   const top = items.slice(0, 3);
   const rest = items.slice(3, 10);

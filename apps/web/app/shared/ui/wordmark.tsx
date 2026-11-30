@@ -35,7 +35,12 @@ export function Wordmark({
   if (!asLink) return content;
 
   return (
-    <Link to="/" aria-label="Jangkau, ke beranda" className="inline-flex">
+    /*
+     * `-my-2 py-2` memperluas area ketuk ke 44 px tanpa menggeser tata letak:
+     * tinggi kotak bertambah 16 px, margin negatif menyerapnya kembali.
+     * Wordmark 20 px saja hanya 30 px tinggi — terlalu kecil untuk ibu jari.
+     */
+    <Link to="/" aria-label="Jangkau, ke beranda" className="-my-2 inline-flex py-2">
       {content}
     </Link>
   );

@@ -43,14 +43,19 @@
   /*
    * Merah siaga. Nilainya sengaja didekatkan ke merah sinyal yang dipakai
    * layanan streaming: di layar gelap, merah yang lebih gelap (seperti #d92d27)
-   * kehilangan ketegasan justru di ukuran display. Untuk teks kecil tetap
-   * dipakai `--color-brand-text` yang lebih terang agar kontras ≥ 4,5:1.
+   * kehilangan ketegasan justru di ukuran display.
+   *
+   * `--color-brand-text` dulu `#ff6b6b`, dan itu terbaca **pink**, bukan merah:
+   * warnanya terlalu terang dan kehilangan saturasi di latar arang. Nilai
+   * sekarang `#ff3b30` — tetap merah, dan tetap lolos kontras di ketiga
+   * permukaan gelap (5,38 pada --bg, 5,01 pada --surface, 4,59 pada
+   * --surface-2). Jangan dinaikkan lagi tanpa menghitung ulang.
    */
   --color-brand: #e50914;
   --color-brand-strong: #f6121d;
   --color-brand-press: #b20710;
   --color-brand-fg: #ffffff;
-  --color-brand-text: #ff6b6b;
+  --color-brand-text: #ff3b30;
   --color-brand-soft: rgb(229 9 20 / 0.16);
   --color-brand-line: rgb(229 9 20 / 0.42);
 
@@ -58,8 +63,8 @@
   --color-ok-soft: rgb(61 220 132 / 0.14);
   --color-warn: #ffb020;
   --color-warn-soft: rgb(255 176 32 / 0.14);
-  --color-danger: #ff6b6b;
-  --color-danger-soft: rgb(255 107 107 / 0.14);
+  --color-danger: #ff4d4d;
+  --color-danger-soft: rgb(255 77 77 / 0.14);
   --color-info: #5aa9ff;
   --color-info-soft: rgb(90 169 255 / 0.14);
 
@@ -220,25 +225,36 @@
  *
  *   <div class="pattern pattern-fade" style="--pattern-o:.08;--pattern-size:260px">
  */
-.pattern {
-  position: relative;
-  isolation: isolate;
-}
+/*
+ * Ditulis di dalam `@layer components` supaya utilitas Tailwind menang.
+ *
+ * Sebelumnya aturan ini tidak berlayer, sehingga `position: relative` di sini
+ * mengalahkan `absolute` dari komponen — dan motif yang dipasang `absolute
+ * inset-0` menyusut jadi 0x0 alias tidak pernah terlihat. Di layer ini,
+ * komponen tetap boleh memilih `absolute`, sementara `relative` menjadi nilai
+ * bawaan bagi pemakai yang tidak menentukan posisi.
+ */
+@layer components {
+  .pattern {
+    position: relative;
+    isolation: isolate;
+  }
 
-.pattern::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-color: var(--color-brand);
-  -webkit-mask-image: url("/pattern.svg");
-  mask-image: url("/pattern.svg");
-  -webkit-mask-size: var(--pattern-size, 260px) var(--pattern-size, 260px);
-  mask-size: var(--pattern-size, 260px) var(--pattern-size, 260px);
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  opacity: var(--pattern-o, 0.06);
-  pointer-events: none;
+  .pattern::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--color-brand);
+    -webkit-mask-image: url("/pattern.svg");
+    mask-image: url("/pattern.svg");
+    -webkit-mask-size: var(--pattern-size, 260px) var(--pattern-size, 260px);
+    mask-size: var(--pattern-size, 260px) var(--pattern-size, 260px);
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+    opacity: var(--pattern-o, 0.06);
+    pointer-events: none;
+  }
 }
 
 /*
@@ -289,16 +305,19 @@
   transform: none;
 }
 
-/* Konten harus terbaca tanpa JavaScript: sebelum hidrasi tidak disembunyikan. */
-html:not([data-js="on"]) .reveal {
-  opacity: 1;
-  transform: none;
-}
-
-/* §3.5.4 mode hemat — mematikan gerak latar dan arus laporan, bukan reveal. */
-html.lite .pattern-drift::before {
-  animation: none;
-}
+/*
+ * Reveal tidak lagi punya aturan cadangan di sini.
+ *
+ * Versi sebelumnya memakai `html:not([data-js="on"]) .reveal` untuk memastikan
+ * konten terbaca tanpa JavaScript. Penanda itu ditulis skrip di `<html>` dan
+ * hilang begitu React me-render ulang dokumen karena hidrasi gagal — dan saat
+ * itu terjadi seluruh halaman kehilangan animasinya. Cadangannya sekarang
+ * `<noscript><style>` di `root.tsx`, yang tidak bisa hilang.
+ *
+ * Mode hemat tidak lagi mematikan gerak: hanya `backdrop-filter` yang
+ * dimatikan (lihat aturan kaca di bawah). Reveal, drift, typewriter, dan hitung
+ * naik berjalan sama seperti di desktop.
+ */
 
 @media (prefers-reduced-motion: reduce) {
   .pattern-drift::before {
@@ -331,30 +350,40 @@ html.lite .pattern-drift::before {
 /*
  * Kaca (glassmorphism) untuk navbar dan elemen mengambang.
  *
- * `backdrop-filter` mahal di perangkat kelas menengah, jadi dipakai hanya pada
- * satu elemen per layar (navbar) dan dimatikan di mode hemat. Latar tetap
- * diberi warna dasar 55% supaya teks tidak pernah kehilangan kontras ketika
- * peramban tidak mendukung `backdrop-filter`.
+ * Kaca hanya bekerja kalau `backdrop-filter` benar-benar dirender: latar tipis
+ * tanpa blur membuat teks di belakang navbar terbaca menembus dan terlihat
+ * seperti tata letak rusak. Karena itu latar tipis selalu dipasangkan dengan
+ * aturan cadangan — peramban tanpa blur, dan pengguna penghemat data, mendapat
+ * latar pekat, bukan kaca bocor.
+ *
+ * Deklarasi ditulis **tanpa** awalan `-webkit-`: Lightning CSS menggabungkan
+ * kedua bentuk menjadi satu deklarasi berawalan saja, dan Chromium terbaru
+ * sudah melepas alias `-webkit-backdrop-filter` — hasilnya blur mati di semua
+ * peramban. Biarkan alat build yang menambahkan awalan bila targetnya perlu.
  */
 .glass {
   background-color: color-mix(in srgb, var(--color-canvas) 55%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
   backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 
 .glass-strong {
   background-color: color-mix(in srgb, var(--color-canvas) 78%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
   backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
 }
 
-html.lite .glass,
-html.lite .glass-strong {
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background-color: var(--color-surface);
+  }
+}
+
+html.no-blur .glass,
+html.no-blur .glass-strong {
   background-color: var(--color-surface);
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 /*
@@ -389,14 +418,44 @@ html.lite .glass-strong {
  * latar halaman) dan satu dari kiri (tempat teks). Tanpa scrim, teks putih di
  * atas langit terang tidak pernah mencapai kontras minimum.
  */
+/*
+ * Tabir hero: hanya gradien vertikal di ponsel.
+ *
+ * Gradien horizontal ada untuk desktop, tempat judul menempati sisi kiri dan
+ * foto tetap terbaca di kanan. Di ponsel judul memakai lebar penuh, jadi
+ * lapisan itu tidak melindungi apa pun — ia hanya menjadi pita gelap vertikal
+ * yang membelah foto di sekitar 42–78% lebar layar. Di bawah `sm`, foto dibiarkan
+ * utuh dan hanya bagian bawahnya yang dilebur ke latar.
+ */
 .scrim-hero::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(to top, var(--color-canvas) 2%, color-mix(in srgb, var(--color-canvas) 55%, transparent) 38%, transparent 72%),
-    linear-gradient(to right, var(--color-canvas) 0%, color-mix(in srgb, var(--color-canvas) 72%, transparent) 42%, transparent 78%);
+  background: linear-gradient(
+    to top,
+    var(--color-canvas) 2%,
+    color-mix(in srgb, var(--color-canvas) 55%, transparent) 38%,
+    transparent 72%
+  );
+}
+
+@media (min-width: 40rem) {
+  .scrim-hero::after {
+    background:
+      linear-gradient(
+        to top,
+        var(--color-canvas) 2%,
+        color-mix(in srgb, var(--color-canvas) 55%, transparent) 38%,
+        transparent 72%
+      ),
+      linear-gradient(
+        to right,
+        var(--color-canvas) 0%,
+        color-mix(in srgb, var(--color-canvas) 72%, transparent) 42%,
+        transparent 78%
+      );
+  }
 }
 
 /* Garis tipis yang tumbuh: dipakai penghubung langkah dan podium. */

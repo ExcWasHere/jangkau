@@ -207,7 +207,7 @@ export default function Login() {
 
               <p className="text-[14px] text-muted">
                 {t("signIn.noAccount")}{" "}
-                <Link to="/daftar" className="font-semibold text-brand-text hover:underline">
+                <Link to="/daftar" className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline">
                   {t("signIn.createAccount")}
                 </Link>
               </p>
@@ -215,7 +215,7 @@ export default function Login() {
               <div className="border-t border-line pt-4">
                 <p className="text-[13px] text-muted">
                   {t("signIn.guest")}{" "}
-                  <Link to="/" className="font-semibold text-ink hover:underline">
+                  <Link to="/" className="inline-flex min-h-11 items-center font-semibold text-ink hover:underline">
                     {t("signIn.continueGuest")}
                   </Link>
                 </p>

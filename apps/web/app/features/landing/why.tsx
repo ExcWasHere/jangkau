@@ -74,13 +74,13 @@ export function WhySection() {
                     style={{ "--i": index } as React.CSSProperties}
                   >
                     <div>
-                      <span className="mb-1 block text-[11px] font-semibold text-subtle sm:hidden">
+                      <span className="mb-1 block text-[12px] font-semibold tracking-wide text-subtle uppercase sm:hidden">
                         {t("landing.whyNow")}
                       </span>
                       <p className="text-[14px] leading-relaxed text-muted">{pair.now}</p>
                     </div>
                     <div className="sm:pl-6">
-                      <span className="mb-1 block text-[11px] font-semibold text-brand-text sm:hidden">
+                      <span className="mb-1 block text-[12px] font-semibold tracking-wide text-brand-text uppercase sm:hidden">
                         {t("landing.whyWith")}
                       </span>
                       <p className="text-[14px] leading-relaxed text-ink">{pair.with}</p>

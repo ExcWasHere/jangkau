@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
  * (design.md §4.5). Mengembalikan potongan yang sudah tampil dan status selesai.
  *
  * `enabled: false` langsung menampilkan teks penuh — dipakai untuk
- * `prefers-reduced-motion` dan mode hemat, yang tidak boleh menunggu 1,7 detik
- * sebelum bisa mengisi form.
+ * `prefers-reduced-motion`, yang tidak boleh menunggu 1,7 detik sebelum bisa
+ * mengisi form.
  */
 export function useTypewriter(
   text: string,
