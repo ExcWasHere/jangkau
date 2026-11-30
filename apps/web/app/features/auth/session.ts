@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Session } from "@supabase/supabase-js";
 
+import { clearDashboardCache } from "~/features/dashboard/api";
 import { isSupabaseConfigured } from "~/shared/lib/env";
+import { clearNameCookie } from "~/shared/lib/identity";
 import { getSupabaseBrowserClient } from "~/shared/lib/supabase";
 
 /**
@@ -111,6 +113,10 @@ export function useSignOut() {
   async function signOut() {
     setBusy(true);
     intentionalSignOut = true;
+    // Data per akun di perangkat ini ikut dibersihkan: perangkat bersama tidak
+    // boleh menampilkan ringkasan milik pengguna sebelumnya.
+    clearDashboardCache();
+    clearNameCookie();
     try {
       await getSupabaseBrowserClient().auth.signOut({ scope: "global" });
     } catch {
