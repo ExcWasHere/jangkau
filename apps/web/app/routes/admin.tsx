@@ -5,7 +5,8 @@ import type { Route } from "./+types/admin";
 import { useSession } from "~/features/auth/session";
 import { translatorFromMatches, useT, type DictKey } from "~/i18n";
 import { ApiError, apiFetch } from "~/shared/api/client";
-import { AppShell } from "~/shared/layout/app-shell";
+import { DashboardShell } from "~/shared/layout/dashboard-shell";
+import { readNameCookie } from "~/shared/lib/identity";
 import { Skeleton } from "~/shared/ui/skeleton";
 import { useToast } from "~/shared/ui/toast";
 
@@ -663,10 +664,18 @@ function AdminBody() {
   );
 }
 
-export default function AdminPage() {
+export async function loader({ request }: Route.LoaderArgs) {
+  return { name: readNameCookie(request.headers.get("cookie")) };
+}
+
+export default function AdminPage({ loaderData }: Route.ComponentProps) {
+  const { t } = useT();
+  const { session } = useSession();
+  const metadataName = (session?.user.user_metadata?.full_name as string | undefined) ?? null;
+
   return (
-    <AppShell>
+    <DashboardShell role="admin" displayName={loaderData.name ?? metadataName ?? t("dash.roleAdmin")}>
       <AdminBody />
-    </AppShell>
+    </DashboardShell>
   );
 }

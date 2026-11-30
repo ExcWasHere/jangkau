@@ -20,7 +20,8 @@ import {
 } from "~/features/distributor/api";
 import { translatorFromMatches, useT, type DictKey } from "~/i18n";
 import { ApiError } from "~/shared/api/client";
-import { AppShell } from "~/shared/layout/app-shell";
+import { DashboardShell } from "~/shared/layout/dashboard-shell";
+import { readNameCookie } from "~/shared/lib/identity";
 import { Skeleton } from "~/shared/ui/skeleton";
 import { useToast } from "~/shared/ui/toast";
 
@@ -527,10 +528,26 @@ function ProfileEditor({
   );
 }
 
-export default function DashboardPage() {
+export async function loader({ request }: Route.LoaderArgs) {
+  return { name: readNameCookie(request.headers.get("cookie")) };
+}
+
+/**
+ * Dasbor penyalur memakai kerangka sidebar yang sama dengan dasbor utama:
+ * berpindah antara ringkasan dan verifikasi tidak boleh terasa seperti pindah
+ * aplikasi.
+ */
+export default function DashboardPage({ loaderData }: Route.ComponentProps) {
+  const { t } = useT();
+  const { session } = useSession();
+  const metadataName = (session?.user.user_metadata?.full_name as string | undefined) ?? null;
+
   return (
-    <AppShell>
+    <DashboardShell
+      role="distributor"
+      displayName={loaderData.name ?? metadataName ?? t("dash.roleDistributor")}
+    >
       <DashboardBody />
-    </AppShell>
+    </DashboardShell>
   );
 }

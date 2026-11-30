@@ -10,6 +10,7 @@ import { BackButton, IntroOverlay } from "~/features/auth/intro";
 import { translatorFromMatches, useT } from "~/i18n";
 import { TextField } from "~/shared/ui/field";
 import { Megamendung } from "~/shared/ui/megamendung";
+import { writeNameCookie } from "~/shared/lib/identity";
 import { Wordmark } from "~/shared/ui/wordmark";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -63,8 +64,17 @@ export default function Login() {
 
     try {
       const supabase = getSupabaseBrowserClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
       if (signInError) throw signInError;
+
+      // Simpan nama sebelum berpindah halaman: dasbor membacanya di server
+      // supaya judul "Selamat datang, …" sudah ada di HTML pertama.
+      const name = signIn.user?.user_metadata?.full_name as string | undefined;
+      if (name) writeNameCookie(name);
+
       navigate(next, { replace: true });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("auth.signInFailed"));

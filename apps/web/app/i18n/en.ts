@@ -770,6 +770,12 @@ export const en = {
 
   // Per-role dashboard (initial template).
   dash: {
+    groupMain: "Main",
+    groupActivity: "Activity",
+    groupDistributor: "Distributor",
+    groupAdmin: "Admin",
+    collapseSidebar: "Collapse sidebar",
+    expandSidebar: "Expand sidebar",
     title: "Dashboard",
     greeting: "Welcome, {name}",
     subtitle: "A summary of your activity on Jangkau.",

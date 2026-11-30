@@ -1,23 +1,39 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import type { Route } from "./+types/dashboard";
 
 import type { DistributorLabel } from "@jangkau/shared";
 
-import { fetchDashboard, type DashboardSummary } from "~/features/dashboard/api";
-import { useSession } from "~/features/auth/session";
-import { RequireAuth } from "~/features/auth/guards";
+import {
+  fetchDashboard,
+  readCachedDashboard,
+  writeCachedDashboard,
+  type DashboardSummary,
+} from "~/features/dashboard/api";
+import { useAuthState } from "~/features/auth/session";
 import { translatorFromMatches, useT, type DictKey } from "~/i18n";
 import { INTL_LOCALE } from "~/i18n/config";
 import { ApiError } from "~/shared/api/client";
-import { AppShell } from "~/shared/layout/app-shell";
+import { DashboardShell } from "~/shared/layout/dashboard-shell";
 import { formatNumber, formatRupiah, relativeTime } from "~/shared/lib/format";
+import { readNameCookie, writeNameCookie } from "~/shared/lib/identity";
 import { Badge } from "~/shared/ui/badge";
-import { Skeleton } from "~/shared/ui/skeleton";
 
 export function meta({ matches }: Route.MetaArgs) {
   const t = translatorFromMatches(matches);
   return [{ title: `${t("dash.title")} — ${t("meta.eventTitleSuffix")}` }];
+}
+
+/**
+ * Nama pengguna dibaca dari cookie supaya judul "Selamat datang, …" sudah ada
+ * di HTML pertama. Judul itu elemen LCP halaman ini; menunggu JavaScript, sesi,
+ * dan permintaan API membuat LCP terukur 4,76 detik.
+ *
+ * Cookie hanya berisi teks salam — bukan otorisasi. Isinya diperbarui setiap
+ * kali API mengembalikan nama yang benar, dan dihapus saat keluar.
+ */
+export async function loader({ request }: Route.LoaderArgs) {
+  return { name: readNameCookie(request.headers.get("cookie")) };
 }
 
 const LABEL_KEYS: Record<DistributorLabel, DictKey> = {
@@ -99,21 +115,33 @@ function Empty({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DashboardBody() {
+/**
+ * Isi dasbor.
+ *
+ * `displayName` datang dari cookie (SSR) atau metadata sesi, bukan dari respons
+ * API: judul harus bisa dilukis sebelum jaringan selesai. Data ringkasan datang
+ * dari salinan perangkat lebih dulu, lalu diperbarui di latar belakang.
+ */
+function DashboardBody({ token, displayName }: { token: string; displayName: string }) {
   const { t, locale } = useT();
   const intl = INTL_LOCALE[locale];
-  const { token, ready } = useSession();
+  const { session } = useAuthState();
+  const userId = session?.user.id;
 
-  const [data, setData] = useState<DashboardSummary | null>(null);
+  // Salinan perangkat dipakai untuk melukis seketika; `null` berarti kunjungan
+  // pertama dan kerangka yang ditampilkan.
+  const [data, setData] = useState<DashboardSummary | null>(() => readCachedDashboard(userId));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Sesi terbaca beberapa milidetik setelah mount; salinan baru bisa dicocokkan
+  // ke akun pada render berikutnya.
   useEffect(() => {
-    if (!token) {
-      setLoading(!ready);
-      return;
-    }
+    const cached = readCachedDashboard(userId);
+    if (cached) setData(cached);
+  }, [userId]);
 
+  useEffect(() => {
     let active = true;
     setLoading(true);
 
@@ -122,9 +150,12 @@ function DashboardBody() {
         if (!active) return;
         setData(summary);
         setError(null);
+        writeCachedDashboard(summary);
+        writeNameCookie(summary.user.displayName);
       })
       .catch((cause) => {
         if (!active) return;
+        // Galat hanya menggantikan tampilan kalau tidak ada salinan perangkat.
         setError(cause instanceof ApiError ? cause.message : t("common.loadFailed"));
       })
       .finally(() => {
@@ -134,34 +165,49 @@ function DashboardBody() {
     return () => {
       active = false;
     };
-  }, [ready, token, t]);
+  }, [token, t]);
 
-  if (loading) {
+  // Kunjungan pertama: kerangka berbentuk sama dengan isi akhir, supaya tidak
+  // ada pergeseran tata letak saat data tiba (CLS terukur 0,23).
+  if (!data) {
+    if (error) {
+      return (
+        <DashboardShell role="resident" displayName={displayName}>
+          <div className="rounded-[var(--radius-lg)] border border-danger/40 bg-danger-soft px-5 py-6">
+          <p className="text-[14px] text-danger">{error}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-3 text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
+            >
+              {t("common.retry")}
+            </button>
+          </div>
+        </DashboardShell>
+      );
+    }
+
     return (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-10 w-64" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} className="h-24" />
-          ))}
+      <DashboardShell role="resident" displayName={displayName}>
+        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
+            {t("dash.greeting", { name: displayName })}
+          </h1>
+          <p className="text-[14px] text-muted">{t("dash.subtitle")}</p>
         </div>
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
-  if (error || !data) {
-    return (
-      <div className="rounded-[var(--radius-lg)] border border-danger/40 bg-danger-soft px-5 py-6">
-        <p className="text-[14px] text-danger">{error ?? t("common.loadFailed")}</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="mt-3 text-[13px] font-semibold text-brand-text underline-offset-4 hover:underline"
-        >
-          {t("common.retry")}
-        </button>
-      </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className="flex h-[86px] flex-col gap-1 rounded-[var(--radius-lg)] border border-line bg-surface p-4"
+              >
+                <span className="text-[12px] font-semibold text-subtle">…</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </DashboardShell>
     );
   }
 
@@ -173,7 +219,8 @@ function DashboardBody() {
         : t("dash.roleResident");
 
   return (
-    <div className="flex flex-col gap-8">
+    <DashboardShell role={data.role} displayName={displayName}>
+      <div className="flex flex-col gap-8">
       {/* ------------------------------------------------------------- kepala */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
@@ -433,16 +480,44 @@ function DashboardBody() {
           </div>
         </aside>
       </div>
-    </div>
+      </div>
+    </DashboardShell>
   );
 }
 
-export default function DashboardPage() {
-  return (
-    <AppShell>
-      <RequireAuth>
-        <DashboardBody />
-      </RequireAuth>
-    </AppShell>
-  );
+/**
+ * Gerbang dasbor.
+ *
+ * Sengaja **tidak** memakai `RequireAuth`: penjaga itu memanggil `/me` lebih
+ * dulu, sehingga dasbor menunggu dua perjalanan jaringan berurutan (sesi → /me
+ * → /dashboard). Dasbor hanya butuh sesi, dan endpoint `/dashboard` sudah
+ * mengembalikan profil yang sama.
+ */
+export default function DashboardPage({ loaderData }: Route.ComponentProps) {
+  const { t } = useT();
+  const { session, ready } = useAuthState();
+
+  const metadataName = (session?.user.user_metadata?.full_name as string | undefined) ?? null;
+  const displayName = loaderData.name ?? metadataName ?? t("dash.roleResident");
+
+  if (!ready) {
+    // Kerangka langsung, dengan judul dari cookie: elemen LCP sudah ada di HTML
+    // pertama dan tidak bergeser saat sesi selesai dibaca.
+    return (
+      <DashboardShell role="resident" displayName={displayName}>
+        <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.5rem)] font-bold leading-tight tracking-[-0.02em]">
+              {t("dash.greeting", { name: displayName })}
+            </h1>
+            <p className="text-[14px] text-muted">{t("dash.subtitle")}</p>
+          </div>
+        </div>
+      </DashboardShell>
+    );
+  }
+
+  if (!session) return <Navigate to="/masuk" replace />;
+
+  return <DashboardBody token={session.access_token} displayName={displayName} />;
 }

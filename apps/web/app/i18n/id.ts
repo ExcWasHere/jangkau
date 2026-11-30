@@ -777,6 +777,12 @@ export const id = {
 
   // Dasbor per peran (template awal).
   dash: {
+    groupMain: "Utama",
+    groupActivity: "Aktivitas",
+    groupDistributor: "Penyalur",
+    groupAdmin: "Admin",
+    collapseSidebar: "Lipat sidebar",
+    expandSidebar: "Bentangkan sidebar",
     title: "Dasbor",
     greeting: "Selamat datang, {name}",
     subtitle: "Ringkasan aktivitasmu di Jangkau.",
